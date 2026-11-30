@@ -1,0 +1,1 @@
+ALTER TABLE employees ADD COLUMN daily_transport_allowance DECIMAL(10, 2);

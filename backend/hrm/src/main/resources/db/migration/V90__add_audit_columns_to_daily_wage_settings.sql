@@ -1,0 +1,4 @@
+ALTER TABLE daily_wage_settings
+    ADD COLUMN created_by VARCHAR(100),
+ADD COLUMN updated_by VARCHAR(100),
+ADD COLUMN is_deleted BOOLEAN NOT NULL DEFAULT FALSE;

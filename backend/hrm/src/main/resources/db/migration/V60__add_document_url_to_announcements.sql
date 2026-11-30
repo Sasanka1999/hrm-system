@@ -1,0 +1,1 @@
+ALTER TABLE announcements ADD COLUMN document_url VARCHAR(500) NULL AFTER content;

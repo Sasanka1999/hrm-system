@@ -1,0 +1,1 @@
+ALTER TABLE asset_categories ADD COLUMN fields TEXT NULL;

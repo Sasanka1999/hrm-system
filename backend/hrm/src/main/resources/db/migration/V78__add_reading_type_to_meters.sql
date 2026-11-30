@@ -1,0 +1,1 @@
+ALTER TABLE meter_readings ADD COLUMN reading_type VARCHAR(20) DEFAULT 'START';

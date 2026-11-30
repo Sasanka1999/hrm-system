@@ -1,0 +1,88 @@
+package com.acme.hrm.leave.service;
+
+import com.acme.hrm.employee.domain.Employee;
+import com.acme.hrm.leave.domain.CompanyLeaveSettings;
+import com.acme.hrm.leave.domain.LeaveBalance;
+import com.acme.hrm.leave.repository.LeaveBalanceRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.Optional;
+
+@Service
+@RequiredArgsConstructor
+public class LeaveBalanceService {
+
+    private final LeaveBalanceRepository leaveBalanceRepository;
+    private final LeaveSettingsService leaveSettingsService;
+
+    @Transactional
+    public void ensureBalancesGenerated(Employee employee, int year) {
+        if (employee.getDateOfJoining() == null) return;
+
+        CompanyLeaveSettings settings = leaveSettingsService.getOrDefault(employee.getCompany().getId());
+
+        int dojYear = employee.getDateOfJoining().getYear();
+        int dojMonth = employee.getDateOfJoining().getMonthValue();
+
+        double annualDays = 0.0;
+        double casualDays = 0.0;
+        double sickDays = 0.0;
+
+        if (year == dojYear) {
+            // 🆕 පළවෙනි අවුරුද්ද: මාසෙට 0.5 බැගින් (Accrual based on months passed)
+            LocalDate endEvaluationDate;
+            if (year == LocalDate.now().getYear()) {
+                endEvaluationDate = LocalDate.now(); // අද දිනය වෙනකම්
+            } else {
+                endEvaluationDate = LocalDate.of(year, 12, 31); // පරණ අවුරුද්දක් නම් ඒ අවුරුද්දේ අන්තිම දිනය වෙනකම්
+            }
+
+            if (!endEvaluationDate.isBefore(employee.getDateOfJoining())) {
+                long monthsPassed = ChronoUnit.MONTHS.between(employee.getDateOfJoining(), endEvaluationDate);
+                annualDays = Math.min(6.0, monthsPassed * 0.5);
+            }
+            casualDays = 0.0;
+            sickDays = 0.0;
+
+        } else if (year > dojYear) {
+            // 🆕 දෙවෙනි අවුරුද්ද සහ ඊට පස්සේ: ජොයින් වුන මාසය අනුව Annual ලීව්
+            if (dojMonth >= 1 && dojMonth <= 3) {
+                annualDays = 14.0;
+            } else if (dojMonth >= 4 && dojMonth <= 6) {
+                annualDays = 10.0;
+            } else if (dojMonth >= 7 && dojMonth <= 9) {
+                annualDays = 7.0;
+            } else {
+                annualDays = 4.0;
+            }
+
+            casualDays = (double) settings.getCasualLeaves();
+            sickDays = (double) settings.getSickLeaves();
+        }
+
+        saveOrUpdateBalance(employee, "ANNUAL", annualDays, year);
+        saveOrUpdateBalance(employee, "CASUAL", casualDays, year);
+        saveOrUpdateBalance(employee, "SICK", sickDays, year);
+    }
+
+    private void saveOrUpdateBalance(Employee employee, String type, double totalDays, int year) {
+        Optional<LeaveBalance> existing = leaveBalanceRepository.findByEmployeeIdAndLeaveTypeAndYear(employee.getId(), type, year);
+        if (existing.isPresent()) {
+            LeaveBalance balance = existing.get();
+            balance.setTotalDays(totalDays); // අලුත් ඩේටා එකට අප්ඩේට් කරනවා
+            leaveBalanceRepository.save(balance);
+        } else {
+            leaveBalanceRepository.save(LeaveBalance.builder()
+                    .employee(employee)
+                    .leaveType(type)
+                    .totalDays(totalDays)
+                    .usedDays(0.0)
+                    .year(year)
+                    .build());
+        }
+    }
+}

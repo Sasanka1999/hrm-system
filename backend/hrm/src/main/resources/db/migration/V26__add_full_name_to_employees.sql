@@ -1,0 +1,1 @@
+ALTER TABLE employees ADD COLUMN full_name VARCHAR(200) NULL AFTER last_name;

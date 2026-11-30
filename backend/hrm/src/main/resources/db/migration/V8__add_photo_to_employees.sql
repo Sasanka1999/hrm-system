@@ -1,0 +1,1 @@
+ALTER TABLE employees ADD COLUMN photo_url VARCHAR(255) NULL;

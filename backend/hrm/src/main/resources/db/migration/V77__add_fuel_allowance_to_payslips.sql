@@ -1,0 +1,1 @@
+ALTER TABLE payslips ADD COLUMN fuel_allowance DECIMAL(12,2) DEFAULT 0.00;

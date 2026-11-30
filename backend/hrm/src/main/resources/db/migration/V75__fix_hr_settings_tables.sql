@@ -1,0 +1,2 @@
+ALTER TABLE company_hr_settings ADD COLUMN is_deleted BOOLEAN DEFAULT FALSE;
+ALTER TABLE probation_reviews ADD COLUMN is_deleted BOOLEAN DEFAULT FALSE;

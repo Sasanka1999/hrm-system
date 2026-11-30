@@ -1,0 +1,1 @@
+ALTER TABLE company_payroll_settings ADD COLUMN ot_divisor DECIMAL(5,2) NOT NULL DEFAULT 240.00;

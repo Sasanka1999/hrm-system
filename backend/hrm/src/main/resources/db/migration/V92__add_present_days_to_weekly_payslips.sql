@@ -1,0 +1,1 @@
+ALTER TABLE weekly_payslips ADD COLUMN present_days INT DEFAULT 0;

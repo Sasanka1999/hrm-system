@@ -1,0 +1,4 @@
+ALTER TABLE branches
+    ADD COLUMN latitude DECIMAL(10, 8) NULL,
+ADD COLUMN longitude DECIMAL(11, 8) NULL,
+ADD COLUMN geofence_radius INT NOT NULL DEFAULT 100;
