@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axiosClient from '../../api/axiosClient';
-import { ArrowLeft, MonitorSmartphone, Clock, User, CheckCircle2, Loader2 } from 'lucide-react';
+import { ArrowLeft, MonitorSmartphone, Clock, User, CheckCircle2, Loader2, UserPlus, X, Search } from 'lucide-react';
 
 interface DeviceDetailsData {
   id: number;
@@ -24,33 +24,85 @@ interface AttendanceRecord {
   };
 }
 
+interface Employee {
+  id: number;
+  empNo: string;
+  name: string;
+  department: string;
+}
+
 export default function DeviceDetails() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  
+
   const [device, setDevice] = useState<DeviceDetailsData | null>(null);
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // 🆕 Push Employees State
+  const [isPushModalOpen, setIsPushModalOpen] = useState(false);
+  const [availableEmployees, setAvailableEmployees] = useState<Employee[]>([]);
+  const [selectedEmpIds, setSelectedEmpIds] = useState<number[]>([]);
+  const [pushing, setPushing] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+
   useEffect(() => {
-    const fetchDetails = async () => {
-      setLoading(true);
-      try {
-        // 🆕 අදාළ Device එකේ විස්තර සහ ඇටෙන්ඩන්ස් විතරක් ගන්නවා
-        const [deviceRes, attRes] = await Promise.all([
-          axiosClient.get(`/devices/${id}`),
-          axiosClient.get(`/devices/${id}/attendance`)
-        ]);
-        setDevice(deviceRes.data);
-        setAttendance(attRes.data);
-      } catch (err) {
-        console.error("Error loading device details", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    if (id) fetchDetails();
+    fetchDetails();
   }, [id]);
+
+  const fetchDetails = async () => {
+    setLoading(true);
+    try {
+      const [deviceRes, attRes] = await Promise.all([
+        axiosClient.get(`/devices/${id}`),
+        axiosClient.get(`/devices/${id}/attendance`)
+      ]);
+      setDevice(deviceRes.data);
+      setAttendance(attRes.data);
+    } catch (err) {
+      console.error("Error loading device details", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadAvailableEmployees = async () => {
+    try {
+      const res = await axiosClient.get('/devices/available-employees');
+      setAvailableEmployees(res.data);
+      setIsPushModalOpen(true);
+      setSelectedEmpIds([]);
+      setSearchQuery('');
+    } catch (err) {
+      alert('Failed to load employees.');
+    }
+  };
+
+  const toggleEmployeeSelection = (empId: number) => {
+    setSelectedEmpIds(prev =>
+      prev.includes(empId) ? prev.filter(id => id !== empId) : [...prev, empId]
+    );
+  };
+
+  const handlePushEmployees = async () => {
+    if (selectedEmpIds.length === 0) return alert('Please select at least one employee.');
+    setPushing(true);
+    try {
+      const res = await axiosClient.post(`/devices/${id}/push-employees`, selectedEmpIds);
+      alert(res.data);
+      setIsPushModalOpen(false);
+      fetchDetails();
+    } catch (err: any) {
+      alert(err.response?.data?.message || err.response?.data || 'Push failed');
+    } finally {
+      setPushing(false);
+    }
+  };
+
+  const filteredEmployees = availableEmployees.filter(e =>
+    e.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    e.empNo.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   if (loading) {
     return (
@@ -73,16 +125,23 @@ export default function DeviceDetails() {
   return (
     <div className="max-w-[1200px] mx-auto space-y-6 pb-12">
       {/* Back Button & Header */}
-      <div className="flex items-center gap-4 mb-4">
-        <button onClick={() => navigate('/devices')} className="p-2 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors shadow-sm">
-          <ArrowLeft className="h-5 w-5 text-slate-700" />
-        </button>
-        <div>
-          <h1 className="text-2xl font-extrabold text-slate-800 tracking-tight flex items-center gap-2">
-            <MonitorSmartphone className="h-6 w-6 text-[#005b9f]" /> {device.name}
-          </h1>
-          <p className="text-sm font-semibold text-slate-500">Serial: {device.serialNumber} • Location: {device.location}</p>
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-4">
+          <button onClick={() => navigate('/devices')} className="p-2 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition-colors shadow-sm">
+            <ArrowLeft className="h-5 w-5 text-slate-700" />
+          </button>
+          <div>
+            <h1 className="text-2xl font-extrabold text-slate-800 tracking-tight flex items-center gap-2">
+              <MonitorSmartphone className="h-6 w-6 text-[#005b9f]" /> {device.name}
+            </h1>
+            <p className="text-sm font-semibold text-slate-500">Serial: {device.serialNumber} • Location: {device.location}</p>
+          </div>
         </div>
+
+        {/* 🆕 Push Employees Button */}
+        <button onClick={loadAvailableEmployees} className="flex items-center gap-2 bg-[#005b9f] text-white px-5 py-2.5 rounded-lg hover:bg-[#004a82] text-sm font-semibold shadow-sm transition-colors">
+          <UserPlus className="h-4 w-4" /> Push Employees
+        </button>
       </div>
 
       {/* Attendance List */}
@@ -128,8 +187,8 @@ export default function DeviceDetails() {
                     <td className="px-6 py-4 font-mono font-semibold text-slate-600">{record.employee.empNo}</td>
                     <td className="px-6 py-4 text-slate-500 font-medium">{record.employee.companyName}</td>
                     <td className="px-6 py-4 font-semibold text-slate-700">
-                      {new Date(record.punchTime).toLocaleString('en-GB', { 
-                        day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' 
+                      {new Date(record.punchTime).toLocaleString('en-GB', {
+                        day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
                       })}
                     </td>
                     <td className="px-6 py-4">
@@ -147,6 +206,73 @@ export default function DeviceDetails() {
           </div>
         )}
       </div>
+
+      {/* 🆕 PUSH EMPLOYEES MODAL */}
+      {isPushModalOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl flex flex-col max-h-[90vh] overflow-hidden animate-in zoom-in-95">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50 shrink-0">
+              <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+                <UserPlus className="h-5 w-5 text-[#005b9f]" /> Push Employees to Device
+              </h2>
+              <button onClick={() => setIsPushModalOpen(false)} className="p-2 hover:bg-slate-200 rounded-full text-slate-500 transition-colors">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="p-4 border-b border-slate-100 bg-white">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-4 w-4" />
+                <input
+                  type="text"
+                  placeholder="Search by name or Emp No..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full pl-9 pr-3 py-2.5 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#005b9f] outline-none text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-2">
+              {filteredEmployees.length === 0 ? (
+                <p className="text-center text-slate-500 py-6">No employees found.</p>
+              ) : (
+                filteredEmployees.map(emp => (
+                  <label key={emp.id} className="flex items-center gap-3 p-3 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={selectedEmpIds.includes(emp.id)}
+                      onChange={() => toggleEmployeeSelection(emp.id)}
+                      className="w-5 h-5 text-[#005b9f] rounded border-slate-300 focus:ring-[#005b9f]"
+                    />
+                    <div className="flex flex-col">
+                      <span className="font-bold text-slate-800">{emp.name}</span>
+                      <span className="text-xs text-slate-500 font-mono">{emp.empNo} • {emp.department}</span>
+                    </div>
+                  </label>
+                ))
+              )}
+            </div>
+
+            <div className="px-6 py-4 border-t border-slate-100 bg-slate-50 flex items-center justify-between shrink-0">
+              <span className="text-sm font-bold text-slate-600">{selectedEmpIds.length} Employees Selected</span>
+              <div className="flex gap-2">
+                <button onClick={() => setIsPushModalOpen(false)} className="px-4 py-2 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors">
+                  Cancel
+                </button>
+                <button
+                  onClick={handlePushEmployees}
+                  disabled={pushing || selectedEmpIds.length === 0}
+                  className="px-5 py-2 text-sm font-bold bg-[#005b9f] text-white rounded-lg hover:bg-[#004a82] disabled:opacity-50 transition-colors flex items-center gap-2 shadow-sm"
+                >
+                  {pushing ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
+                  {pushing ? 'Pushing...' : 'Push to Device'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

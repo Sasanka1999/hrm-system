@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/devices")
@@ -37,7 +38,7 @@ public class DeviceManagementController {
         return deviceRepository.findAll().stream().filter(d -> !d.isDeleted()).toList();
     }
 
-    // 🆕 2. එක Device එකක විස්තර විතරක් ගන්නවා (Details Page එකට)
+    // 2. එක Device එකක විස්තර විතරක් ගන්නවා (Details Page එකට)
     @GetMapping("/{id}")
     public ResponseEntity<AttendanceDevice> getDeviceById(@PathVariable Long id) {
         AttendanceDevice device = deviceRepository.findById(id)
@@ -77,7 +78,33 @@ public class DeviceManagementController {
                 .toList();
     }
 
-    // 6. EMPLOYEES DEVICE එකට PUSH කරන ENDPOINT එක
+    // 🆕 6. හැම Employee කෙනෙක්වම ගන්නවා (Frontend Modal එකට)
+    @Transactional(readOnly = true) // 🆕 LazyInitializationException එක නිවැරදි කරන්න
+    @GetMapping("/available-employees")
+    public List<Map<String, Object>> getAvailableEmployees() {
+        return employeeRepository.findAll().stream()
+                .filter(e -> !e.isDeleted() && e.isActive())
+                .map(e -> {
+                    Map<String, Object> map = new HashMap<>();
+                    map.put("id", e.getId());
+                    map.put("empNo", e.getEmpNo());
+                    map.put("name", e.getFirstName() + " " + e.getLastName());
+                    // 🆕 Department එක null වෙන්න පුළුවන් නිසා ඒක හරියටම හදන්න
+                    String deptName = "-";
+                    try {
+                        if (e.getDepartment() != null) {
+                            deptName = e.getDepartment().getName();
+                        }
+                    } catch (Exception ex) {
+                        deptName = "-";
+                    }
+                    map.put("department", deptName);
+                    return map;
+                })
+                .collect(Collectors.toList());
+    }
+
+    // 7. EMPLOYEES DEVICE එකට PUSH කරන ENDPOINT එක
     @Transactional
     @PostMapping("/{deviceId}/push-employees")
     public ResponseEntity<String> pushEmployees(
@@ -119,7 +146,7 @@ public class DeviceManagementController {
         return ResponseEntity.ok(count + " employees queued to push to device.");
     }
 
-    // 7. DEVICE එකේ ATTENDANCE විතරක් ගන්නා ENDPOINT එක
+    // 8. DEVICE එකේ ATTENDANCE විතරක් ගන්නා ENDPOINT එක
     @Transactional(readOnly = true)
     @GetMapping("/{deviceId}/attendance")
     public List<Map<String, Object>> getDeviceAttendance(@PathVariable Long deviceId) {
