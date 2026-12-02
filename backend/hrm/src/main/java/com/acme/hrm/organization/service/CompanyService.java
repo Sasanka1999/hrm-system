@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -25,7 +26,7 @@ public class CompanyService {
 
     @Transactional(readOnly = true)
     public List<CompanyResponse> getAllCompanies() {
-        // 🆕 0. ලොග් වෙලා නැත්නම් (Login Screen එකේදී) හැම කම්පැනි එකක්ම පෙන්නන්න
+        // 0. ලොග් වෙලා නැත්නම් (Login Screen එකේදී) හැම කම්පැනි එකක්ම පෙන්නන්න
         if (SecurityUtils.getCurrentUser() == null) {
             return companyRepository.findAll().stream()
                     .filter(c -> !c.isDeleted())
@@ -33,7 +34,7 @@ public class CompanyService {
                     .toList();
         }
 
-        // 1. Super Admin නම් හැම Company එකක්ම පේනවා
+        // 1. System Admin (SUPER_ADMIN) නම් හැම Group එකකම හැම Company එකක්ම පේනවා
         if (SecurityUtils.isSuperAdmin()) {
             return companyRepository.findAll().stream()
                     .filter(c -> !c.isDeleted())
@@ -41,7 +42,7 @@ public class CompanyService {
                     .toList();
         }
 
-        // 2. Custom Company Access තියෙනවද බලමු
+        // 2. Custom Company Access තියෙනවද බලමු (user_company_access table එකෙන්)
         Long userId = SecurityUtils.getCurrentUser().getId();
         User user = userRepository.findById(userId).orElse(null);
 
@@ -52,7 +53,7 @@ public class CompanyService {
                     .toList();
         }
 
-        // 3. එහෙම නැත්නම් පරණ Logic එකට යමු
+        // 3. එහෙම නැත්නම් යූසර් ඉන්න Company එකට අනුව තීරණය කරමු
         Long currentCompanyId = SecurityUtils.getCurrentCompanyId();
         if (currentCompanyId == null) {
             return List.of();
@@ -63,16 +64,28 @@ public class CompanyService {
             return List.of();
         }
 
+        List<Company> allowedCompanies = new ArrayList<>();
+
         if (myCompany.getParentCompany() == null) {
-            return companyRepository.findAll().stream()
-                    .filter(c -> !c.isDeleted())
-                    .filter(c -> c.getId().equals(currentCompanyId) ||
-                            (c.getParentCompany() != null && c.getParentCompany().getId().equals(currentCompanyId)))
-                    .map(this::mapToResponse)
-                    .toList();
+            // 🆕 Case A: යූසර් ඉන්නේ Group (Parent Company) එකක නම්
+            // ඒ Group එකයි, ඒකට යටතේ තියෙන අනිත් Sub-companies ඔක්කොම එකතු කරමු
+            allowedCompanies.add(myCompany);
+
+            List<Company> childCompanies = companyRepository.findByParentCompanyId(myCompany.getId());
+            for (Company child : childCompanies) {
+                if (!child.isDeleted()) {
+                    allowedCompanies.add(child);
+                }
+            }
         } else {
-            return List.of(mapToResponse(myCompany));
+            // 🆕 Case B: යූසර් ඉන්නේ Sub-company එකක නම්
+            // එයාට පේන්න ඕනේ එයා ඉන්න Company එක විතරයි. (අනිත් සහෝදර Company වලට යන්න බෑ)
+            allowedCompanies.add(myCompany);
         }
+
+        return allowedCompanies.stream()
+                .map(this::mapToResponse)
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -165,18 +178,9 @@ public class CompanyService {
 
     private CompanyResponse mapToResponse(Company company) {
         return new CompanyResponse(
-                company.getId(),
-                company.getCode(),
-                company.getName(),
-                company.getLegalName(),
-                company.getRegistrationNo(),
-                company.getTaxNo(),
-                company.getEmail(),
-                company.getPhone(),
-                company.getLogoUrl(),
-                company.getCurrencyCode(),
-                company.getTimezone(),
-                company.isActive(),
+                company.getId(), company.getCode(), company.getName(), company.getLegalName(),
+                company.getRegistrationNo(), company.getTaxNo(), company.getEmail(), company.getPhone(),
+                company.getLogoUrl(), company.getCurrencyCode(), company.getTimezone(), company.isActive(),
                 company.getParentCompany() != null ? company.getParentCompany().getId() : null,
                 company.getParentCompany() != null ? company.getParentCompany().getName() : null,
                 company.getCreatedAt()
