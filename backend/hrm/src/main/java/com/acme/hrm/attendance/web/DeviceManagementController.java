@@ -16,6 +16,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,13 +33,11 @@ public class DeviceManagementController {
     private final AttendanceRepository attendanceRepository;
     private final EmployeeDeviceMappingRepository mappingRepository;
 
-    // 1. සියලුම Devices ලා ගන්නවා (List එකට)
     @GetMapping
     public List<AttendanceDevice> getAll() {
         return deviceRepository.findAll().stream().filter(d -> !d.isDeleted()).toList();
     }
 
-    // 2. එක Device එකක විස්තර විතරක් ගන්නවා (Details Page එකට)
     @GetMapping("/{id}")
     public ResponseEntity<AttendanceDevice> getDeviceById(@PathVariable Long id) {
         AttendanceDevice device = deviceRepository.findById(id)
@@ -46,7 +45,6 @@ public class DeviceManagementController {
         return ResponseEntity.ok(device);
     }
 
-    // 3. අලුත් Device එකක් Add කරනවා
     @PostMapping
     public AttendanceDevice create(@RequestBody DeviceRequest request) {
         if (deviceRepository.findBySerialNumber(request.serialNumber()).isPresent()) {
@@ -61,7 +59,6 @@ public class DeviceManagementController {
         return deviceRepository.save(device);
     }
 
-    // 4. Device එකක් Delete කරනවා
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id) {
         deviceRepository.findById(id).ifPresent(d -> {
@@ -70,41 +67,75 @@ public class DeviceManagementController {
         });
     }
 
-    // 5. මේ Device එකට මැප් වෙච්ච අයව ගන්නවා
-    @GetMapping("/{deviceId}/employees")
-    public List<Long> getMappedEmployees(@PathVariable Long deviceId) {
-        return mappingRepository.findByDeviceIdAndDeletedFalse(deviceId).stream()
-                .map(m -> m.getEmployee().getId())
-                .toList();
-    }
+    @Transactional(readOnly = true)
+    @GetMapping("/{deviceId}/mapped-employees")
+    public List<Map<String, Object>> getMappedEmployeesDetails(@PathVariable Long deviceId) {
+        List<Map<String, Object>> result = new ArrayList<>();
 
-    // 🆕 6. හැම Employee කෙනෙක්වම ගන්නවා (Frontend Modal එකට)
-    @Transactional(readOnly = true) // 🆕 LazyInitializationException එක නිවැරදි කරන්න
-    @GetMapping("/available-employees")
-    public List<Map<String, Object>> getAvailableEmployees() {
-        return employeeRepository.findAll().stream()
-                .filter(e -> !e.isDeleted() && e.isActive())
-                .map(e -> {
+        List<EmployeeDeviceMapping> mappings = mappingRepository.findByDeviceIdAndDeletedFalse(deviceId);
+
+        for (EmployeeDeviceMapping m : mappings) {
+            try {
+                Employee e = m.getEmployee();
+                if (e != null) {
                     Map<String, Object> map = new HashMap<>();
                     map.put("id", e.getId());
-                    map.put("empNo", e.getEmpNo());
-                    map.put("name", e.getFirstName() + " " + e.getLastName());
-                    // 🆕 Department එක null වෙන්න පුළුවන් නිසා ඒක හරියටම හදන්න
+                    map.put("empNo", e.getEmpNo() != null ? e.getEmpNo() : "-");
+                    map.put("name", (e.getFirstName() != null ? e.getFirstName() : "") + " " + (e.getLastName() != null ? e.getLastName() : ""));
+
                     String deptName = "-";
                     try {
-                        if (e.getDepartment() != null) {
-                            deptName = e.getDepartment().getName();
-                        }
+                        if (e.getDepartment() != null) deptName = e.getDepartment().getName();
                     } catch (Exception ex) {
                         deptName = "-";
                     }
                     map.put("department", deptName);
-                    return map;
-                })
-                .collect(Collectors.toList());
+
+                    String compName = "-";
+                    try {
+                        if (e.getCompany() != null) compName = e.getCompany().getName();
+                    } catch (Exception ex) {
+                        compName = "-";
+                    }
+                    map.put("companyName", compName);
+
+                    result.add(map);
+                }
+            } catch (Exception ex) {
+                System.err.println("Error mapping employee: " + ex.getMessage());
+            }
+        }
+        return result;
     }
 
-    // 7. EMPLOYEES DEVICE එකට PUSH කරන ENDPOINT එක
+    @Transactional(readOnly = true)
+    @GetMapping("/available-employees")
+    public List<Map<String, Object>> getAvailableEmployees(@RequestParam(required = false) Long deviceId) {
+        List<Long> mappedEmpIds = deviceId != null
+                ? mappingRepository.findByDeviceIdAndDeletedFalse(deviceId).stream().map(m -> m.getEmployee().getId()).toList()
+                : List.of();
+
+        List<Map<String, Object>> result = new ArrayList<>();
+
+        for (Employee e : employeeRepository.findAll()) {
+            if (e.isDeleted() || !e.isActive() || mappedEmpIds.contains(e.getId())) continue;
+
+            try {
+                Map<String, Object> map = new HashMap<>();
+                map.put("id", e.getId());
+                map.put("empNo", e.getEmpNo());
+                map.put("name", e.getFirstName() + " " + e.getLastName());
+                String deptName = "-";
+                if (e.getDepartment() != null) deptName = e.getDepartment().getName();
+                map.put("department", deptName);
+                result.add(map);
+            } catch (Exception ex) {
+                // Lazy error එකක් ආවොත් මේකෙන් අල්ලගන්නවා
+            }
+        }
+        return result;
+    }
+
     @Transactional
     @PostMapping("/{deviceId}/push-employees")
     public ResponseEntity<String> pushEmployees(
@@ -120,24 +151,13 @@ public class DeviceManagementController {
             if (emp != null && emp.getEmpNo() != null && !emp.getEmpNo().isEmpty()) {
                 String command = String.format(
                         "C:1:DATA UPDATE USERINFO PIN=%s\tName=%s %s\tPri=0\tPasswd=\tCard=\tGrp=1\tTZ=1\tVerify=1",
-                        emp.getEmpNo(),
-                        emp.getFirstName() != null ? emp.getFirstName() : "",
-                        emp.getLastName() != null ? emp.getLastName() : ""
+                        emp.getEmpNo(), emp.getFirstName() != null ? emp.getFirstName() : "", emp.getLastName() != null ? emp.getLastName() : ""
                 );
-
-                DeviceCommand cmd = DeviceCommand.builder()
-                        .serialNumber(device.getSerialNumber())
-                        .command(command)
-                        .build();
-                commandRepository.save(cmd);
+                commandRepository.save(DeviceCommand.builder().serialNumber(device.getSerialNumber()).command(command).build());
 
                 boolean alreadyMapped = mappingRepository.existsByEmployeeIdAndDeviceIdAndDeletedFalse(empId, deviceId);
                 if (!alreadyMapped) {
-                    EmployeeDeviceMapping mapping = EmployeeDeviceMapping.builder()
-                            .employee(emp)
-                            .device(device)
-                            .build();
-                    mappingRepository.save(mapping);
+                    mappingRepository.save(EmployeeDeviceMapping.builder().employee(emp).device(device).build());
                 }
                 count++;
             }
@@ -146,7 +166,6 @@ public class DeviceManagementController {
         return ResponseEntity.ok(count + " employees queued to push to device.");
     }
 
-    // 8. DEVICE එකේ ATTENDANCE විතරක් ගන්නා ENDPOINT එක
     @Transactional(readOnly = true)
     @GetMapping("/{deviceId}/attendance")
     public List<Map<String, Object>> getDeviceAttendance(@PathVariable Long deviceId) {
@@ -154,12 +173,11 @@ public class DeviceManagementController {
                 .orElseThrow(() -> new RuntimeException("Device not found"));
 
         String reason = "Biometric Device: " + device.getName();
+        List<Map<String, Object>> result = new ArrayList<>();
 
-        return attendanceRepository.findAll().stream()
-                .filter(a -> reason.equals(a.getReason()))
-                .sorted((a, b) -> b.getPunchTime().compareTo(a.getPunchTime()))
-                .limit(100)
-                .map(a -> {
+        for (Attendance a : attendanceRepository.findAll()) {
+            if (reason.equals(a.getReason())) {
+                try {
                     Map<String, Object> map = new HashMap<>();
                     map.put("id", a.getId());
                     map.put("punchTime", a.getPunchTime());
@@ -174,8 +192,16 @@ public class DeviceManagementController {
                         empMap.put("lastName", a.getEmployee().getLastName());
                         map.put("employee", empMap);
                     }
-                    return map;
-                })
-                .toList();
+                    result.add(map);
+                } catch (Exception ex) {
+                    System.err.println("Error mapping attendance: " + ex.getMessage());
+                }
+            }
+        }
+
+        return result.stream()
+                .sorted((a, b) -> ((java.time.LocalDateTime) b.get("punchTime")).compareTo((java.time.LocalDateTime) a.get("punchTime")))
+                .limit(100)
+                .collect(Collectors.toList());
     }
 }

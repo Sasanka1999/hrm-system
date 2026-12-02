@@ -12,8 +12,11 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Comparator;
 import java.util.List;
 
 @Slf4j
@@ -25,62 +28,39 @@ public class ADMSController {
     private final AttendanceDeviceRepository deviceRepository;
     private final AttendanceRepository attendanceRepository;
     private final EmployeeRepository employeeRepository;
-    private final DeviceCommandRepository commandRepository; // 🆕
+    private final DeviceCommandRepository commandRepository;
 
-    // 1. Device Handshake / Heartbeat
     @GetMapping("/cdata")
     public String handshake(@RequestParam("SN") String serialNumber,
                             @RequestParam(value = "options", required = false) String options) {
-        log.info("ADMS Heartbeat from SN: {}", serialNumber);
-
+        // ... (handshake එක එහෙමම තියන්න)
         deviceRepository.findBySerialNumber(serialNumber).ifPresentOrElse(
-                device -> {
-                    device.setLastPingTime(LocalDateTime.now());
-                    deviceRepository.save(device);
-                },
+                device -> { device.setLastPingTime(LocalDateTime.now()); deviceRepository.save(device); },
                 () -> log.warn("Unknown device pinged: {}", serialNumber)
         );
-
-        return "GET OPTION FROM: " + serialNumber + "\n" +
-                "Stamp=9999\n" +
-                "OpStamp=9999\n" +
-                "ErrorDelay=30\n" +
-                "Delay=10\n" +
-                "TransTimes=00:00;14:05\n" +
-                "TransInterval=1\n" +
-                "TransFlag=TransData AttLog OpLog\n" +
-                "TimeZone=5\n" +
-                "Realtime=1\n" +
-                "Encrypt=0\n";
+        return "GET OPTION FROM: " + serialNumber + "\nStamp=9999\nOpStamp=9999\nErrorDelay=30\nDelay=10\nTransTimes=00:00;14:05\nTransInterval=1\nTransFlag=TransData AttLog OpLog\nTimeZone=5\nRealtime=1\nEncrypt=0\n";
     }
 
-    // 2. Device එකෙන් Command ඉල්ලන විට (අපේ Queue එකේ තියෙන වැඩ යවනවා)
     @GetMapping("/getrequest")
     public String getRequest(@RequestParam("SN") String serialNumber) {
+        // ... (getRequest එක එහෙමම තියන්න)
         deviceRepository.findBySerialNumber(serialNumber).ifPresent(device -> {
             device.setLastPingTime(LocalDateTime.now());
             deviceRepository.save(device);
         });
-
-        // 🆕 Queue එකේ තියෙන Commands ටික ගන්නවා (Method name fixed here!)
         List<DeviceCommand> commands = commandRepository.findBySerialNumberAndDeletedFalseOrderByIdAsc(serialNumber);
-
         if (!commands.isEmpty()) {
             StringBuilder response = new StringBuilder();
             for (DeviceCommand cmd : commands) {
                 response.append(cmd.getCommand()).append("\n");
-                // යැව්වට පස්සේ ඩිලීට් කරනවා (ආයේ යවන්නේ නැති වෙන්න)
                 cmd.setDeleted(true);
                 commandRepository.save(cmd);
             }
-            log.info("Sending {} commands to device {}", commands.size(), serialNumber);
             return response.toString();
         }
-
         return "OK";
     }
 
-    // 3. Device එකෙන් Attendance දත්ත එවන විට (ATTLOG)
     @PostMapping("/cdata")
     public String receiveAttendance(
             @RequestParam("SN") String serialNumber,
@@ -104,15 +84,29 @@ public class ADMSController {
                 if (parts.length >= 2) {
                     String empNo = parts[0].trim();
                     String dateTimeStr = parts[1].trim();
-                    String status = parts.length > 2 ? parts[2].trim() : "0";
 
                     try {
                         Employee employee = employeeRepository.findByEmpNo(empNo).orElse(null);
                         if (employee != null) {
-                            String punchType = "0".equals(status) ? "IN" : "OUT";
-
                             DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
                             LocalDateTime punchTime = LocalDateTime.parse(dateTimeStr, formatter);
+
+                            // 🆕 1st IN, Last OUT Logic
+                            LocalDate punchDate = punchTime.toLocalDate();
+                            List<Attendance> todayPunches = attendanceRepository.findByEmployeeIdAndPunchTimeBetween(
+                                    employee.getId(), punchDate.atStartOfDay(), punchDate.atTime(LocalTime.MAX));
+
+                            String punchType = "IN"; // Default
+                            if (!todayPunches.isEmpty()) {
+                                // අද දවසේ අන්තිම punch එක බලමු
+                                todayPunches.sort(Comparator.comparing(Attendance::getPunchTime));
+                                Attendance lastPunch = todayPunches.get(todayPunches.size() - 1);
+                                if ("IN".equals(lastPunch.getPunchType())) {
+                                    punchType = "OUT";
+                                } else {
+                                    punchType = "IN";
+                                }
+                            }
 
                             Attendance attendance = Attendance.builder()
                                     .employee(employee)
@@ -127,7 +121,7 @@ public class ADMSController {
                                     .build();
 
                             attendanceRepository.save(attendance);
-                            log.info("Saved attendance for {} at {}", empNo, punchTime);
+                            log.info("Saved attendance for {} at {} as {}", empNo, punchTime, punchType);
                         }
                     } catch (Exception e) {
                         log.error("Failed to parse line: {}", line, e);
