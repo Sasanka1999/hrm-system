@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import axiosClient from '../../api/axiosClient';
 import DataTable, { type Column } from '../../components/DataTable';
 import DocumentsModal from '../../components/DocumentsModal';
@@ -175,7 +175,7 @@ export default function EmployeeManagement() {
   const [maxMonthlyLimit, setMaxMonthlyLimit] = useState(0);
   const [vehicleType, setVehicleType] = useState('PERSONAL'); 
   const [vehicleNo, setVehicleNo] = useState('');
-  // 🆕 Liters States
+  // ðŸ†• Liters States
   const [fuelQuotaLiters, setFuelQuotaLiters] = useState(0);
   const [kmPerLiter, setKmPerLiter] = useState(0);
 
@@ -465,7 +465,7 @@ export default function EmployeeManagement() {
       render: (r) => (
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-full bg-slate-100 overflow-hidden flex-shrink-0 border border-slate-200 shadow-sm">
-            {r.photoUrl ? <img src={`http://localhost:8080${r.photoUrl}`} className="h-full w-full object-cover" /> : <UserCircle className="h-10 w-10 text-slate-400" />}
+            {r.photoUrl ? <img src={r.photoUrl} className="h-full w-full object-cover" /> : <UserCircle className="h-10 w-10 text-slate-400" />}
           </div>
           <div>
             <div className="font-bold text-slate-800 tracking-tight">{r.fullName || `${r.firstName} ${r.lastName}`}</div>
@@ -611,7 +611,7 @@ export default function EmployeeManagement() {
         </div>
       )}
 
-      {/* 🚀 ENTERPRISE PROFILE MODAL 🚀 */}
+      {/* ðŸš€ ENTERPRISE PROFILE MODAL ðŸš€ */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 sm:p-6 overflow-hidden animate-in fade-in duration-200">
           <div className="flex flex-col w-full max-w-[1300px] h-[90vh] bg-[#f1f5f9] rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 border border-white/20">
@@ -624,7 +624,7 @@ export default function EmployeeManagement() {
                 {/* Photo */}
                 <div className="relative group h-28 w-28 rounded-full bg-white p-1 shadow-lg shrink-0">
                   <div className="h-full w-full rounded-full overflow-hidden bg-slate-100 flex items-center justify-center">
-                    {photoUrl ? <img src={`http://localhost:8080${photoUrl}`} className="h-full w-full object-cover" /> : <User className="h-12 w-12 text-slate-300" />}
+                    {photoUrl ? <img src={photoUrl} className="h-full w-full object-cover" /> : <User className="h-12 w-12 text-slate-300" />}
                   </div>
                   <label className="absolute bottom-0 right-0 p-1.5 bg-[#f97316] text-white rounded-full cursor-pointer hover:bg-[#ea580c] transition-colors shadow-md">
                     <Upload className="h-4 w-4" />
@@ -681,7 +681,7 @@ export default function EmployeeManagement() {
               {/* Right Content Area */}
               <div className="flex-1 bg-transparent overflow-y-auto custom-scrollbar pr-2 space-y-6">
                 
-                {/* --- ORGANIZATION (පළවෙනියට එන්නේ මේක) --- */}
+                {/* --- ORGANIZATION (à¶´à·…à·€à·™à¶±à·’à¶ºà¶§ à¶‘à¶±à·Šà¶±à·š à¶¸à·šà¶š) --- */}
                 {activeSection === 'organization' && (
                   <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
                     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">

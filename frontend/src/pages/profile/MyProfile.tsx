@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import axiosClient from '../../api/axiosClient';
 import DocumentsModal from '../../components/DocumentsModal';
 import {
@@ -123,7 +123,7 @@ const inputClass = "block w-full rounded-lg border border-slate-300 bg-white px-
 // ============================================================
 export default function MyProfile() {
   const user = JSON.parse(localStorage.getItem('user') || '{}');
-  const isSuperAdmin = user.roles?.includes('SUPER_ADMIN'); // 🆕 Super Admin Check
+  const isSuperAdmin = user.roles?.includes('SUPER_ADMIN'); // ðŸ†• Super Admin Check
 
   const [profile, setProfile] = useState<Employee | null>(null);
   const [requests, setRequests] = useState<ChangeRequest[]>([]);
@@ -270,7 +270,7 @@ export default function MyProfile() {
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-12">
       
-      {/* 🚀 HEADER PROFILE CARD 🚀 */}
+      {/* ðŸš€ HEADER PROFILE CARD ðŸš€ */}
       <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden relative">
         {/* Dark Blue Banner */}
         <div className="h-48 bg-gradient-to-r from-[#003366] to-[#1e5a96] relative">
@@ -282,7 +282,7 @@ export default function MyProfile() {
           <div className="h-36 w-36 sm:h-44 sm:w-44 rounded-full bg-white p-2 shadow-2xl shrink-0 relative group">
             <div className="h-full w-full rounded-full overflow-hidden bg-slate-100 flex items-center justify-center border-4 border-slate-50">
               {profile.photoUrl ? (
-                <img src={`http://localhost:8080${profile.photoUrl}`} className="h-full w-full object-cover" alt="Profile" />
+                <img src={profile.photoUrl} className="h-full w-full object-cover" alt="Profile" />
               ) : (
                 <User className="h-16 w-16 text-slate-300" />
               )}
@@ -312,7 +312,7 @@ export default function MyProfile() {
                 <Mail className="h-4 w-4 text-[#005b9f]" /> {profile.email}
               </span>
               
-              {/* 🆕 Company / Global Access Logic */}
+              {/* ðŸ†• Company / Global Access Logic */}
               {isSuperAdmin ? (
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-200">
                   <Globe className="h-4 w-4 text-indigo-600" /> Global Access
@@ -331,7 +331,7 @@ export default function MyProfile() {
         </div>
       </div>
 
-      {/* 🚀 TABS NAVIGATION 🚀 */}
+      {/* ðŸš€ TABS NAVIGATION ðŸš€ */}
       <div className="flex overflow-x-auto bg-white border border-slate-200 rounded-2xl shadow-sm custom-scrollbar">
         {[
           { key: 'PERSONAL', label: 'Personal Info', icon: Edit3 },
@@ -418,7 +418,7 @@ export default function MyProfile() {
               <h3 className="text-base font-bold text-slate-800">Request Bank Detail Change</h3>
             </div>
             <div className="p-6">
-              <p className="text-xs text-slate-500 font-medium mb-4 flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 text-amber-500"/> This change will go through the approval chain (Level 1 → Level 2 → HR).</p>
+              <p className="text-xs text-slate-500 font-medium mb-4 flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 text-amber-500"/> This change will go through the approval chain (Level 1 â†’ Level 2 â†’ HR).</p>
               <form onSubmit={submitBankChange} className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div><label className={labelClass}>Bank Name</label><input required placeholder="Bank Name" value={bankForm.bankName} onChange={e => setBankForm({ ...bankForm, bankName: e.target.value })} className={inputClass} /></div>
                 <div><label className={labelClass}>Branch</label><input required placeholder="Branch" value={bankForm.branchName} onChange={e => setBankForm({ ...bankForm, branchName: e.target.value })} className={inputClass} /></div>
@@ -545,7 +545,7 @@ export default function MyProfile() {
               <h3 className="text-base font-bold text-slate-800">Organization Details</h3>
             </div>
             <div className="p-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
-              {/* 🆕 Organization Detail Company Fix */}
+              {/* ðŸ†• Organization Detail Company Fix */}
               <InfoItem label="Company" value={isSuperAdmin ? 'Global Access (All Companies)' : profile.companyName} />
               <InfoItem label="Branch" value={profile.branchName || '-'} />
               <InfoItem label="Department" value={profile.departmentName || '-'} />
@@ -589,7 +589,7 @@ export default function MyProfile() {
             </div>
           </div>
 
-          {/* 🚀 BANK DETAILS (Styled like the screenshot) 🚀 */}
+          {/* ðŸš€ BANK DETAILS (Styled like the screenshot) ðŸš€ */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-3">
               <div className="p-2 bg-cyan-100 text-cyan-600 rounded-lg"><CreditCard className="h-5 w-5" /></div>
@@ -693,7 +693,7 @@ export default function MyProfile() {
                   <div className="flex flex-wrap gap-2">
                     {profile.skills.map((s, i) => (
                       <span key={i} className="inline-flex items-center gap-1 bg-indigo-50 text-indigo-700 border border-indigo-100 px-3 py-1.5 rounded-lg text-xs font-bold">
-                        {s.skillName} <span className="text-indigo-300">•</span> {PROFICIENCY_LABELS[s.proficiency] || s.proficiency} {s.yearsOfExperience != null && `(${s.yearsOfExperience}y)`}
+                        {s.skillName} <span className="text-indigo-300">â€¢</span> {PROFICIENCY_LABELS[s.proficiency] || s.proficiency} {s.yearsOfExperience != null && `(${s.yearsOfExperience}y)`}
                       </span>
                     ))}
                   </div>
@@ -705,7 +705,7 @@ export default function MyProfile() {
                   <div className="flex flex-wrap gap-2">
                     {profile.languages.map((l, i) => (
                       <span key={i} className="inline-flex items-center gap-1 bg-teal-50 text-teal-700 border border-teal-100 px-3 py-1.5 rounded-lg text-xs font-bold">
-                        {l.language} <span className="text-teal-300">•</span> {PROFICIENCY_LABELS[l.proficiency] || l.proficiency}
+                        {l.language} <span className="text-teal-300">â€¢</span> {PROFICIENCY_LABELS[l.proficiency] || l.proficiency}
                       </span>
                     ))}
                   </div>
