@@ -30,7 +30,7 @@ import EmployeeAnalytics from './pages/reports/EmployeeAnalytics';
 import CompanyPayrollSettings from './pages/payroll/CompanyPayrollSettings';
 import MyPayslips from './pages/payroll/MyPayslips';
 import DeviceManagement from './pages/attendance/DeviceManagement';
-import DeviceDetails from './pages/attendance/DeviceDetails'; // 🆕 Imported correctly
+import DeviceDetails from './pages/attendance/DeviceDetails';
 import SupervisorAttendance from './pages/attendance/SupervisorAttendance';
 import AuditLogPage from './pages/admin/AuditLogPage';
 import MovementApprovals from './pages/employee/MovementApprovals';
@@ -52,27 +52,32 @@ import PayrollRuns from './pages/payroll/PayrollRuns';
 import DailyWagePayroll from './pages/payroll/DailyWagePayroll';
 import DailyWageSettings from './pages/payroll/DailyWageSettings';
 
-const ProtectedRoute = ({ requiredPermission, children }: { requiredPermission: string, children: ReactNode }) => {
+// 🆕 ආරක්ෂිත Route එක (ලොග් වෙලා නැත්නම් Login එකට යවනවා)
+const ProtectedRoute = ({ requiredPermission, children }: { requiredPermission?: string, children: ReactNode }) => {
   const token = localStorage.getItem('token');
   const user = JSON.parse(localStorage.getItem('user') || '{}');
   const permissions = JSON.parse(localStorage.getItem('permissions') || '{}');
 
-  if (!token) return <Navigate to="/" />;
+  // 1. ලොග් වෙලා නැත්නම් කෙලින්ම Login එකට යවන්න
+  if (!token) return <Navigate to="/" replace />;
 
-  const isSuperAdmin = user.roles?.includes('SUPER_ADMIN');
-  const isAdmin = user.roles?.includes('ADMIN');
+  // 2. Permission එකක් අවශ්‍ය නම් ඒක පරීක්ෂා කරන්න
+  if (requiredPermission) {
+    const isSuperAdmin = user.roles?.includes('SUPER_ADMIN');
+    const isAdmin = user.roles?.includes('ADMIN');
 
-  if (isSuperAdmin || isAdmin) return <>{children}</>;
+    if (isSuperAdmin || isAdmin) return <>{children}</>;
 
-  if (!permissions[requiredPermission]?.view) {
-    return (
-      <div className="flex h-full items-center justify-center">
-        <div className="text-center p-8 bg-red-50 rounded-xl border border-red-200">
-          <h2 className="text-2xl font-bold text-red-600 mb-2">Access Denied</h2>
-          <p className="text-gray-600">You do not have permission to view this page.</p>
+    if (!permissions[requiredPermission]?.view) {
+      return (
+        <div className="flex h-full items-center justify-center">
+          <div className="text-center p-8 bg-red-50 rounded-xl border border-red-200">
+            <h2 className="text-2xl font-bold text-red-600 mb-2">Access Denied</h2>
+            <p className="text-gray-600">You do not have permission to view this page.</p>
+          </div>
         </div>
-      </div>
-    );
+      );
+    }
   }
   return <>{children}</>;
 };
@@ -102,7 +107,8 @@ function App() {
 
           {/* ================= DESKTOP PROTECTED ROUTES ================= */}
           <Route element={<MainLayout />}>
-            <Route path="/dashboard" element={<Dashboard />} />
+            {/* 🆕 Dashboard එකට යන්න Login වෙලා ඉන්න ඕනේ */}
+            <Route path="/dashboard" element={<ProtectedRoute requiredPermission="DASHBOARD"><Dashboard /></ProtectedRoute>} />
             
             <Route path="/calendar" element={<ProtectedRoute requiredPermission="CALENDAR"><CalendarPage /></ProtectedRoute>} />
 
@@ -135,7 +141,7 @@ function App() {
             <Route path="/attendance/team" element={<ProtectedRoute requiredPermission="SUPERVISOR_ATTENDANCE"><SupervisorAttendance /></ProtectedRoute>} />
             <Route path="/attendance/devices" element={<ProtectedRoute requiredPermission="HR_ATTENDANCE_REPORT"><DeviceManagement /></ProtectedRoute>} />
             
-            {/* 🆕 Device Details Route (මේක තමයි අර ප්‍රශ්නය හැදුන තැන) */}
+            {/* 🆕 Device Details Route */}
             <Route path="/devices/:id" element={<ProtectedRoute requiredPermission="HR_ATTENDANCE_REPORT"><DeviceDetails /></ProtectedRoute>} />
             
             <Route path="/m/attendance" element={<MobileAttendance />} /> 
@@ -149,17 +155,17 @@ function App() {
 
             {/* Profile & Reports */}
             <Route path="/profile" element={<ProtectedRoute requiredPermission="ESS_PROFILE"><MyProfile /></ProtectedRoute>} />
-            <Route path="/reports/employee-analytics" element={<EmployeeAnalytics />} />
-            <Route path="/reports" element={<Reports />} />
+            <Route path="/reports/employee-analytics" element={<ProtectedRoute requiredPermission="HR_ANALYTICS"><EmployeeAnalytics /></ProtectedRoute>} />
+            <Route path="/reports" element={<ProtectedRoute requiredPermission="HR_ANALYTICS"><Reports /></ProtectedRoute>} />
 
             {/* Communication & Assets */}
-            <Route path="/notices" element={<NoticeBoard />} />
-            <Route path="/assets" element={<AssetManagement />} />
+            <Route path="/notices" element={<ProtectedRoute requiredPermission="COMMUNICATION"><NoticeBoard /></ProtectedRoute>} />
+            <Route path="/assets" element={<ProtectedRoute requiredPermission="ASSET_MANAGEMENT"><AssetManagement /></ProtectedRoute>} />
 
             {/* Payroll */}
-            <Route path="/payroll/settings" element={<CompanyPayrollSettings />} />
-            <Route path="/payroll/runs" element={<PayrollRuns />} />  
-            <Route path="/payroll/my-payslips" element={<MyPayslips />} />
+            <Route path="/payroll/settings" element={<ProtectedRoute requiredPermission="PAYROLL_SETTINGS"><CompanyPayrollSettings /></ProtectedRoute>} />
+            <Route path="/payroll/runs" element={<ProtectedRoute requiredPermission="PAYROLL_RUNS"><PayrollRuns /></ProtectedRoute>} />  
+            <Route path="/payroll/my-payslips" element={<ProtectedRoute requiredPermission="MY_PAYSLIPS"><MyPayslips /></ProtectedRoute>} />
             <Route path="/payroll/daily-wage" element={<ProtectedRoute requiredPermission="DAILY_WAGE_PAYROLL"><DailyWagePayroll /></ProtectedRoute>} />
             <Route path="/payroll/daily-wage-settings" element={<ProtectedRoute requiredPermission="PAYROLL_SETTINGS"><DailyWageSettings /></ProtectedRoute>} />
 
