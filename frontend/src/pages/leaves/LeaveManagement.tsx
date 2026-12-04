@@ -445,6 +445,12 @@ export default function LeaveManagement() {
                     <span className="ml-2 text-[10px] font-bold text-emerald-600 normal-case">({employees.length} available)</span>
                   </label>
 
+                  {empLoadError && (
+                    <p className="text-xs text-red-600 mt-1">
+                      {empLoadError}
+                    </p>
+                  )}
+
                   <button
                     type="button"
                     onClick={() => setIsCoveringDropdownOpen(!isCoveringDropdownOpen)}

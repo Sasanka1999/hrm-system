@@ -431,9 +431,6 @@ export default function EmployeeManagement() {
   const addEmergency = () => setEmergencyContacts([...emergencyContacts, { contactName: '', relationship: '', phoneNumber: '', address: '' }]);
   const updateEmergency = (i: number, f: keyof EmergencyContact, v: string) => { const a = [...emergencyContacts]; a[i][f] = v; setEmergencyContacts(a); };
   const removeEmergency = (i: number) => setEmergencyContacts(emergencyContacts.filter((_, idx) => idx !== i));
-  const addPrev = () => setPreviousEmployments([...previousEmployments, { jobTitle: '', companyName: '', startDate: '', endDate: '', reasonForLeaving: '' }]);
-  const updatePrev = (i: number, f: keyof PreviousEmployment, v: string) => { const a = [...previousEmployments]; a[i][f] = v; setPreviousEmployments(a); };
-  const removePrev = (i: number) => setPreviousEmployments(previousEmployments.filter((_, idx) => idx !== i));
   const addSkill = () => setSkills([...skills, { skillName: '', proficiency: 'INTERMEDIATE', yearsOfExperience: null }]);
   const updateSkill = (i: number, f: keyof Skill, v: any) => { const a = [...skills]; (a[i] as any)[f] = v; setSkills(a); };
   const removeSkill = (i: number) => setSkills(skills.filter((_, idx) => idx !== i));

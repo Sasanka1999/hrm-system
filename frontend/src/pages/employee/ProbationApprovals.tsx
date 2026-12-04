@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import axiosClient from '../../api/axiosClient';
 import { CheckCircle, Clock, AlertCircle, X } from 'lucide-react';
-import { useConfirm } from '../../contexts/ConfirmContext';
 
 interface Review {
   id: number;
@@ -18,7 +17,6 @@ interface Review {
 export default function ProbationApprovals() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
-  const confirm = useConfirm();
   
   // Modal State
   const [selectedReview, setSelectedReview] = useState<Review | null>(null);

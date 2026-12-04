@@ -2,7 +2,8 @@
 import axiosClient from '../../api/axiosClient';
 import DocumentsModal from '../../components/DocumentsModal';
 import {
-  User, Mail, Building2, Briefcase, CreditCard, Edit3, Send, CheckCircle2, XCircle, Clock, Lock, Landmark, Users, Upload, AlertTriangle, GraduationCap, Globe, FileText, Sparkles, Heart, BriefcaseBusiness, MapPin, IdCard, ShieldCheck, Camera } from 'lucide-react';
+  User, Mail, Building2, Briefcase, CreditCard, Edit3, Send, CheckCircle2, XCircle, Clock, Lock, Landmark, Users, Upload, AlertTriangle, GraduationCap, Globe, FileText, Sparkles, Heart, BriefcaseBusiness, MapPin, IdCard, ShieldCheck, Camera
+} from 'lucide-react';
 
 // ============================================================
 // INTERFACES
@@ -269,14 +270,14 @@ export default function MyProfile() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-12">
-      
+
       {/* ðŸš€ HEADER PROFILE CARD ðŸš€ */}
       <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden relative">
         {/* Dark Blue Banner */}
         <div className="h-48 bg-gradient-to-r from-[#003366] to-[#1e5a96] relative">
           <div className="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]"></div>
         </div>
-        
+
         <div className="px-6 sm:px-12 pb-8 flex flex-col sm:flex-row gap-6 sm:gap-8 items-center sm:items-end -mt-20 sm:-mt-16 relative z-10">
           {/* Avatar */}
           <div className="h-36 w-36 sm:h-44 sm:w-44 rounded-full bg-white p-2 shadow-2xl shrink-0 relative group">
@@ -288,12 +289,26 @@ export default function MyProfile() {
               )}
             </div>
             {/* Camera Icon Overlay */}
-            <label className="absolute bottom-1 right-1 p-2 bg-[#f97316] text-white rounded-full cursor-pointer hover:bg-[#ea580c] transition-colors shadow-lg border-2 border-white">
-              <Camera className="h-4 w-4" />
-              <input type="file" accept="image/*" onChange={handlePhotoUpload} className="hidden" />
+            <label
+              className={`absolute bottom-1 right-1 p-2 bg-[#f97316] text-white rounded-full transition-colors shadow-lg border-2 border-white ${uploading ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-[#ea580c]'
+                }`}
+              title={uploading ? 'Uploading photo...' : 'Change profile photo'}
+            >
+              {uploading ? (
+                <span className="text-[10px] font-bold">...</span>
+              ) : (
+                <Camera className="h-4 w-4" />
+              )}
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoUpload}
+                disabled={uploading}
+                className="hidden"
+              />
             </label>
           </div>
-          
+
           {/* Info */}
           <div className="flex-1 text-center sm:text-left mb-2">
             <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
@@ -302,7 +317,7 @@ export default function MyProfile() {
             <p className="text-[#f97316] font-bold text-lg mt-1 tracking-wide">
               {profile.designationName || 'No Designation'}
             </p>
-            
+
             {/* Badges */}
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 mt-4">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
@@ -311,7 +326,7 @@ export default function MyProfile() {
               <span className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
                 <Mail className="h-4 w-4 text-[#005b9f]" /> {profile.email}
               </span>
-              
+
               {/* ðŸ†• Company / Global Access Logic */}
               {isSuperAdmin ? (
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-200">
@@ -342,11 +357,10 @@ export default function MyProfile() {
           <button
             key={t.key}
             onClick={() => setActiveTab(t.key as any)}
-            className={`flex-1 min-w-[160px] flex items-center justify-center gap-2 px-6 py-4 font-bold text-sm transition-all border-b-[3px] whitespace-nowrap ${
-              activeTab === t.key 
-                ? 'border-[#f97316] text-[#f97316] bg-orange-50/30' 
+            className={`flex-1 min-w-[160px] flex items-center justify-center gap-2 px-6 py-4 font-bold text-sm transition-all border-b-[3px] whitespace-nowrap ${activeTab === t.key
+                ? 'border-[#f97316] text-[#f97316] bg-orange-50/30'
                 : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
-            }`}
+              }`}
           >
             <t.icon className="h-4 w-4" /> {t.label}
           </button>
@@ -356,7 +370,7 @@ export default function MyProfile() {
       {/* ===== PERSONAL INFO TAB ===== */}
       {activeTab === 'PERSONAL' && (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-          
+
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-3">
               <div className="p-2 bg-blue-100 text-[#005b9f] rounded-lg"><Mail className="h-5 w-5" /></div>
@@ -418,7 +432,7 @@ export default function MyProfile() {
               <h3 className="text-base font-bold text-slate-800">Request Bank Detail Change</h3>
             </div>
             <div className="p-6">
-              <p className="text-xs text-slate-500 font-medium mb-4 flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 text-amber-500"/> This change will go through the approval chain (Level 1 â†’ Level 2 â†’ HR).</p>
+              <p className="text-xs text-slate-500 font-medium mb-4 flex items-center gap-1.5"><AlertTriangle className="h-3.5 w-3.5 text-amber-500" /> This change will go through the approval chain (Level 1 â†’ Level 2 â†’ HR).</p>
               <form onSubmit={submitBankChange} className="grid grid-cols-1 md:grid-cols-4 gap-4">
                 <div><label className={labelClass}>Bank Name</label><input required placeholder="Bank Name" value={bankForm.bankName} onChange={e => setBankForm({ ...bankForm, bankName: e.target.value })} className={inputClass} /></div>
                 <div><label className={labelClass}>Branch</label><input required placeholder="Branch" value={bankForm.branchName} onChange={e => setBankForm({ ...bankForm, branchName: e.target.value })} className={inputClass} /></div>
@@ -537,7 +551,7 @@ export default function MyProfile() {
       {/* ===== READ-ONLY TAB (EMPLOYMENT DETAILS) ===== */}
       {activeTab === 'READONLY' && (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
-          
+
           {/* Organization Info */}
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/50 flex items-center gap-3">
@@ -610,7 +624,7 @@ export default function MyProfile() {
                         </div>
                         <span className="bg-white text-[#005b9f] text-[10px] font-extrabold px-2.5 py-1 rounded-md shadow-sm uppercase tracking-wide">Default</span>
                       </div>
-                      
+
                       {/* Body */}
                       <div className="p-5 flex-1 grid grid-cols-2 gap-4">
                         <div>
