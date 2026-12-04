@@ -20,9 +20,9 @@ const inputClass = "block w-full rounded-lg border border-slate-300 bg-white px-
 export default function CompanyManagement() {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null); 
+  const [editingId, setEditingId] = useState<number | null>(null);
   const confirm = useConfirm();
-  
+
   // Form State
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
@@ -53,10 +53,10 @@ export default function CompanyManagement() {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
       setLogoUrl(res.data.url);
-    } catch (err) { 
-      alert('Error uploading logo'); 
-    } finally { 
-      setUploading(false); 
+    } catch (err) {
+      alert('Error uploading logo');
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -74,7 +74,7 @@ export default function CompanyManagement() {
       } else {
         await axiosClient.post('/organization/companies', payload);
       }
-      
+
       setIsModalOpen(false);
       resetForm();
       fetchCompanies();
@@ -99,7 +99,7 @@ export default function CompanyManagement() {
 
     const isConfirmed = await confirm({
       title: isGroup ? '⚠️ Delete Group Company' : 'Delete Company',
-      message: isGroup 
+      message: isGroup
         ? 'WARNING: This is a Parent Group. Deleting it will permanently delete ALL child companies, branches, and related data under it. THIS ACTION CANNOT BE UNDONE. Are you absolutely sure?'
         : 'Are you sure you want to delete this company? All branches under it will also be deleted. This action cannot be undone.',
       confirmText: 'Yes, Delete Permanently',
@@ -135,22 +135,21 @@ export default function CompanyManagement() {
 
   // Table Columns Definition
   const columns: Column<Company>[] = [
-    { 
-      header: 'Logo', 
+    {
+      header: 'Logo',
       accessor: 'logoUrl',
       render: (row) => (
         <div className="h-10 w-10 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
           {row.logoUrl ? (
-            <img src={`http://localhost:8080${row.logoUrl}`} alt="Logo" className="h-full w-full object-contain p-1" />
-          ) : (
+            <img src={row.logoUrl} alt="Logo" className="h-full w-full object-contain p-1" />) : (
             <Building2 className="h-5 w-5 text-slate-300" />
           )}
         </div>
       )
     },
     { header: 'Code', accessor: 'code', render: (row) => <span className="font-semibold text-slate-700">{row.code}</span> },
-    { 
-      header: 'Name', 
+    {
+      header: 'Name',
       accessor: 'name',
       render: (row) => (
         <div className="flex items-center gap-2">
@@ -159,8 +158,8 @@ export default function CompanyManagement() {
         </div>
       )
     },
-    { 
-      header: 'Type', 
+    {
+      header: 'Type',
       accessor: 'type',
       render: (row) => (
         row.parentCompanyId === null ? (
@@ -224,24 +223,23 @@ export default function CompanyManagement() {
             </div>
 
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              
+
               {/* 🆕 Logo Upload */}
               <div>
                 <label className={labelClass}>Company Logo</label>
                 <div className="flex items-center gap-4 mt-1">
                   <div className="h-16 w-16 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
                     {logoUrl ? (
-                      <img src={`http://localhost:8080${logoUrl}`} className="h-full w-full object-contain bg-white p-1" />
-                    ) : (
+                      <img src={logoUrl} className="h-full w-full object-contain bg-white p-1" />) : (
                       <Building2 className="h-8 w-8 text-slate-300" />
                     )}
                   </div>
                   <div className="flex-1">
-                    <input 
-                      type="file" 
-                      accept="image/*" 
-                      onChange={handleLogoUpload} 
-                      className="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition-colors" 
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleLogoUpload}
+                      className="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 transition-colors"
                     />
                     <p className="text-[10px] text-slate-400 mt-1">Square image recommended (PNG/JPG).</p>
                   </div>
@@ -259,7 +257,7 @@ export default function CompanyManagement() {
                   <input type="text" required value={name} onChange={e => setName(e.target.value)} className={inputClass} placeholder="Monik IT" />
                 </div>
               </div>
-              
+
               <div>
                 <label className={labelClass}>Email</label>
                 <input type="email" value={email} onChange={e => setEmail(e.target.value)} className={inputClass} placeholder="info@monik.lk" />

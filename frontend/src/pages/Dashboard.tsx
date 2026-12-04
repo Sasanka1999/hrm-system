@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import axiosClient from '../api/axiosClient';
 import {
-  Users, UserCheck, Calendar, ClipboardList, Cake, Award, FileWarning, ChevronRight, Building2, DollarSign, FileText, Clock, ArrowRight, CheckCircle2, AlertCircle } from 'lucide-react';
+  Users, UserCheck, Calendar, ClipboardList, Cake, Award, FileWarning, ChevronRight, Building2, DollarSign, FileText, Clock, ArrowRight, CheckCircle2, AlertCircle
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 interface DashboardData {
@@ -21,12 +22,12 @@ export default function Dashboard() {
   const user = JSON.parse(localStorage.getItem('user') || '{}');
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
-  
+
   const isSuperAdmin = user.roles?.includes('SUPER_ADMIN');
   const isAdmin = user.roles?.includes('ADMIN');
   const isHR = user.roles?.includes('HR_EXECUTIVE');
   const isManagement = isSuperAdmin || isAdmin || isHR;
-  
+
   const roleDisplay = isSuperAdmin ? 'Super Admin' : isAdmin ? 'Administrator' : isHR ? 'HR Executive' : 'Employee';
 
   useEffect(() => {
@@ -48,7 +49,7 @@ export default function Dashboard() {
       </div>
     );
   }
-  
+
   if (!data) return (
     <div className="flex flex-col items-center justify-center h-96 bg-white rounded-2xl border border-slate-200 m-4 shadow-sm">
       <AlertCircle className="h-12 w-12 text-red-500 mb-3" />
@@ -59,7 +60,7 @@ export default function Dashboard() {
 
   return (
     <div className="max-w-[1400px] mx-auto space-y-6">
-      
+
       {/* 🚀 PREMIUM HEADER BANNER (MiHCM Style) 🚀 */}
       <div className="relative bg-[#0c1c36] rounded-3xl shadow-2xl p-8 sm:p-10 text-white flex flex-col md:flex-row justify-between items-start md:items-center gap-6 overflow-hidden">
         {/* Network/Grid Background Pattern */}
@@ -78,8 +79,7 @@ export default function Dashboard() {
         <div className="relative z-10 flex items-center gap-6">
           <div className="h-20 w-20 bg-white rounded-full flex items-center justify-center shrink-0 p-1 shadow-lg ring-4 ring-white/10">
             {data.companyLogoUrl ? (
-              <img src={`http://localhost:8080${data.companyLogoUrl}`} alt="Logo" className="h-full w-full object-contain rounded-full" />
-            ) : (
+              <img src={data.companyLogoUrl} alt="Logo" className="h-full w-full object-contain rounded-full" />) : (
               <Building2 className="h-10 w-10 text-[#005b9f]" />
             )}
           </div>
@@ -89,7 +89,7 @@ export default function Dashboard() {
               {data.companyName}
             </h1>
             <p className="text-sm text-blue-200 mt-2 flex items-center gap-2 font-medium">
-              Welcome back, <span className="text-[#f97316] font-bold text-base">{user.username}</span> 
+              Welcome back, <span className="text-[#f97316] font-bold text-base">{user.username}</span>
               <span className="bg-white/10 px-3 py-1 rounded-lg text-xs font-bold border border-white/20 ml-2">{roleDisplay}</span>
             </p>
           </div>
@@ -140,7 +140,7 @@ export default function Dashboard() {
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
+
         {/* Left Column: Celebrations */}
         <div className="space-y-6">
           {/* Birthdays */}
@@ -279,10 +279,9 @@ export default function Dashboard() {
                         <p className="text-sm font-bold text-slate-800 group-hover:text-rose-600 transition-colors">{doc.employeeName}</p>
                         <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mt-0.5">{doc.docName} <span className="text-slate-400">({doc.docType})</span></p>
                       </div>
-                      <span className={`text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg border ${
-                        doc.daysLeft <= 7 ? 'bg-rose-50 text-rose-700 border-rose-200' : 
-                        doc.daysLeft <= 15 ? 'bg-orange-50 text-orange-700 border-orange-200' : 'bg-amber-50 text-amber-700 border-amber-200'
-                      }`}>
+                      <span className={`text-[10px] font-extrabold px-2.5 py-1.5 rounded-lg border ${doc.daysLeft <= 7 ? 'bg-rose-50 text-rose-700 border-rose-200' :
+                          doc.daysLeft <= 15 ? 'bg-orange-50 text-orange-700 border-orange-200' : 'bg-amber-50 text-amber-700 border-amber-200'
+                        }`}>
                         {doc.daysLeft} days left
                       </span>
                     </div>
@@ -310,7 +309,7 @@ function KpiCard({ title, value, icon, color, link }: { title: string; value: nu
     amber: 'bg-amber-50 text-amber-600 border-amber-100',
     rose: 'bg-rose-50 text-rose-600 border-rose-100',
   };
-  
+
   const content = (
     <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex items-center gap-5 hover:shadow-md hover:-translate-y-1 transition-all duration-300 cursor-default group">
       <div className={`p-4 rounded-xl border ${colors[color]} group-hover:scale-110 transition-transform`}>

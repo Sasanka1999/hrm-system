@@ -20,7 +20,7 @@ export default function Login() {
           setLogoUrl(res.data[0].logoUrl);
         }
       })
-      .catch(() => console.log("No public logo available")); 
+      .catch(() => console.log("No public logo available"));
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -34,7 +34,7 @@ export default function Login() {
       });
 
       const { token, username: userName, email, roles, permissions, employeeId } = response.data;
-      
+
       localStorage.setItem('token', token);
       localStorage.setItem('user', JSON.stringify({ username: userName, email, roles, employeeId }));
       localStorage.setItem('permissions', JSON.stringify(permissions));
@@ -54,21 +54,21 @@ export default function Login() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-indigo-900 to-slate-900 p-4 sm:p-6 relative overflow-hidden">
-      
+
       {/* Decorative Background Shapes */}
       <div className="absolute top-[-10%] left-[-10%] w-64 sm:w-96 h-64 sm:h-96 bg-indigo-500/20 rounded-full blur-3xl"></div>
       <div className="absolute bottom-[-10%] right-[-10%] w-64 sm:w-96 h-64 sm:h-96 bg-blue-500/20 rounded-full blur-3xl"></div>
 
       <div className="w-full max-w-[400px] relative z-10 animate-in zoom-in-95 duration-500">
-        
+
         {/* 🆕 Logo & Title (Dynamic Logo) */}
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center h-20 w-20 rounded-3xl bg-white/10 backdrop-blur-md border border-white/20 shadow-xl mb-4 p-2 overflow-hidden">
             {logoUrl ? (
-              <img 
-                src={`http://localhost:8080${logoUrl}`} 
-                alt="Company Logo" 
-                className="h-full w-full object-contain drop-shadow-md" 
+              <img
+                src={logoUrl}
+                 alt="Company Logo"
+                className="h-full w-full object-contain drop-shadow-md"
               />
             ) : (
               <Building2 className="h-10 w-10 text-white" />
@@ -80,7 +80,7 @@ export default function Login() {
 
         {/* Login Card */}
         <div className="bg-white rounded-3xl shadow-2xl p-6 sm:p-8 border border-slate-100">
-          
+
           <div className="text-center mb-6">
             <h2 className="text-xl font-bold text-slate-800">Welcome Back</h2>
             <p className="text-sm text-slate-500 mt-1">Please sign in to your account</p>

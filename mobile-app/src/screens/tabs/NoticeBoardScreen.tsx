@@ -31,8 +31,15 @@ export default function NoticeBoardScreen({ navigation }: any) {
   };
 
   const handleViewDoc = (url: string) => {
-    if (!url) return;
-    Linking.openURL(`${API_IMAGE_URL}${url}`).catch(() => {
+    const cleanUrl = url?.trim();
+
+    if (!cleanUrl) return;
+
+    const fullUrl = /^https?:\/\//i.test(cleanUrl)
+      ? cleanUrl
+      : `${API_IMAGE_URL}${cleanUrl.startsWith('/') ? '' : '/'}${cleanUrl}`;
+
+    Linking.openURL(fullUrl).catch(() => {
       Alert.alert('Error', 'Cannot open the document.');
     });
   };

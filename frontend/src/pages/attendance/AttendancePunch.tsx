@@ -3,9 +3,9 @@ import axiosClient from '../../api/axiosClient';
 import { MapContainer, TileLayer, Marker, Circle, Popup } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { 
-  Clock, MapPin, CheckCircle2, XCircle, Navigation, AlertTriangle, CloudOff, RefreshCw, ShieldAlert, LocateFixed, Fingerprint, Activity } from 'lucide-react';
-
+import {
+  MapPin, CheckCircle2, XCircle, Navigation, AlertTriangle, CloudOff, RefreshCw, ShieldAlert, LocateFixed, Fingerprint, Activity
+} from 'lucide-react';
 // Marker Icon Fix
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';

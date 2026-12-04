@@ -4,6 +4,7 @@ import {
   X, Upload, FileText, CheckCircle2, XCircle, Trash2,
   Download, AlertCircle, Eye, Shield, ShieldCheck
 } from 'lucide-react';
+const API_BASE_URL = '';
 
 // ============================================================
 // TYPES
@@ -306,16 +307,14 @@ export default function DocumentsModal({
 
                   <div className="flex items-center gap-1">
                     <a
-                      href={`http://localhost:8080${doc.fileUrl}`}
-                      target="_blank" rel="noopener noreferrer"
+                      href={`${API_BASE_URL}${doc.fileUrl}`} target="_blank" rel="noopener noreferrer"
                       className="p-2 text-gray-600 hover:bg-gray-100 rounded"
                       title="View / Download"
                     >
                       <Eye className="h-4 w-4" />
                     </a>
                     <a
-                      href={`http://localhost:8080${doc.fileUrl}`}
-                      download={doc.fileName}
+                      href={`${API_BASE_URL}${doc.fileUrl}`} download={doc.fileName}
                       className="p-2 text-gray-600 hover:bg-gray-100 rounded"
                       title="Download"
                     >
@@ -324,11 +323,10 @@ export default function DocumentsModal({
                     {canVerify && (
                       <button
                         onClick={() => toggleVerify(doc)}
-                        className={`p-2 rounded ${
-                          doc.verified
+                        className={`p-2 rounded ${doc.verified
                             ? 'text-green-600 hover:bg-green-50'
                             : 'text-orange-600 hover:bg-orange-50'
-                        }`}
+                          }`}
                         title={doc.verified ? 'Unverify' : 'Verify'}
                       >
                         {doc.verified ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}

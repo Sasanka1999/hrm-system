@@ -1,7 +1,8 @@
 import { useEffect, useState, useRef } from 'react';
 import axiosClient from '../../api/axiosClient';
-import { 
-  Plus, Calendar, FileText, CheckCircle2, XCircle, Clock, Ban, Users, Loader2, Save, X, CalendarDays, Search, ChevronDown } from 'lucide-react';
+import {
+  Plus, Calendar, FileText, CheckCircle2, XCircle, Clock, Ban, Users, Loader2, Save, X, CalendarDays, Search, ChevronDown
+} from 'lucide-react';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import CoverRequests from './CoverRequests';
 
@@ -55,7 +56,7 @@ export default function LeaveManagement() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [empLoadError, setEmpLoadError] = useState<string | null>(null);
   const confirm = useConfirm();
-  
+
   const [activeTab, setActiveTab] = useState<'MY_LEAVES' | 'COVER_REQUESTS'>('MY_LEAVES');
 
   // Form States
@@ -112,16 +113,16 @@ export default function LeaveManagement() {
     try {
       setLoading(true);
       setEmpLoadError(null);
-      
+
       const [leaveRes, balanceRes, empList] = await Promise.all([
         axiosClient.get(`/leaves/employee/${user.employeeId}`).catch(() => ({ data: [] })),
         axiosClient.get(`/leaves/balances/${user.employeeId}`).catch(() => ({ data: [] })),
         fetchEmployees(),
       ]);
-      
+
       setLeaves(leaveRes.data);
       setBalances(balanceRes.data);
-      
+
       const currentId = Number(user.employeeId);
       setEmployees(
         empList
@@ -133,10 +134,10 @@ export default function LeaveManagement() {
             empNo: e.empNo,
           }))
       );
-    } catch (err) { 
-      console.error(err); 
-    } finally { 
-      setLoading(false); 
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -162,9 +163,9 @@ export default function LeaveManagement() {
     setIsSubmitting(true);
     try {
       await axiosClient.post('/leaves', {
-        employeeId: user.employeeId, 
-        leaveType: isShortLeave ? 'SHORT' : leaveType, 
-        startDate, 
+        employeeId: user.employeeId,
+        leaveType: isShortLeave ? 'SHORT' : leaveType,
+        startDate,
         endDate: isShortLeave ? startDate : endDate, // Short leave නම් end date එක start date එකම වෙනවා
         startTime: isShortLeave ? `${startTime}:00` : null, // 🆕
         endTime: isShortLeave ? `${endTime}:00` : null,     // 🆕
@@ -175,10 +176,10 @@ export default function LeaveManagement() {
       setIsModalOpen(false);
       resetForm();
       fetchData();
-    } catch (err: any) { 
-      alert(err.response?.data?.message || 'Error applying for leave.'); 
-    } finally { 
-      setIsSubmitting(false); 
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Error applying for leave.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -194,14 +195,14 @@ export default function LeaveManagement() {
 
   const resetForm = () => {
     setIsShortLeave(false);
-    setLeaveType('ANNUAL'); 
-    setStartDate(''); 
-    setEndDate(''); 
+    setLeaveType('ANNUAL');
+    setStartDate('');
+    setEndDate('');
     setStartTime('08:00');
     setEndTime('10:00');
-    setReasonOption(''); 
-    setCustomReason(''); 
-    setDocumentUrl(''); 
+    setReasonOption('');
+    setCustomReason('');
+    setDocumentUrl('');
     setCoveringPersonId('');
     setCoveringSearchTerm('');
   };
@@ -221,7 +222,7 @@ export default function LeaveManagement() {
     return '';
   };
 
-  const filteredEmployees = employees.filter(emp => 
+  const filteredEmployees = employees.filter(emp =>
     `${emp.firstName} ${emp.lastName}`.toLowerCase().includes(coveringSearchTerm.toLowerCase()) ||
     emp.empNo.toLowerCase().includes(coveringSearchTerm.toLowerCase())
   );
@@ -253,17 +254,15 @@ export default function LeaveManagement() {
       <div className="flex gap-2 bg-slate-200/50 p-1.5 rounded-2xl w-max border border-slate-200">
         <button
           onClick={() => setActiveTab('MY_LEAVES')}
-          className={`flex items-center gap-2 px-5 py-2.5 font-bold text-sm rounded-xl transition-all ${
-            activeTab === 'MY_LEAVES' ? 'bg-white text-[#005b9f] shadow-sm ring-1 ring-slate-900/5' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'
-          }`}
+          className={`flex items-center gap-2 px-5 py-2.5 font-bold text-sm rounded-xl transition-all ${activeTab === 'MY_LEAVES' ? 'bg-white text-[#005b9f] shadow-sm ring-1 ring-slate-900/5' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'
+            }`}
         >
           <CalendarDays className="h-4 w-4" /> My Leaves
         </button>
         <button
           onClick={() => setActiveTab('COVER_REQUESTS')}
-          className={`flex items-center gap-2 px-5 py-2.5 font-bold text-sm rounded-xl transition-all ${
-            activeTab === 'COVER_REQUESTS' ? 'bg-white text-indigo-600 shadow-sm ring-1 ring-slate-900/5' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'
-          }`}
+          className={`flex items-center gap-2 px-5 py-2.5 font-bold text-sm rounded-xl transition-all ${activeTab === 'COVER_REQUESTS' ? 'bg-white text-indigo-600 shadow-sm ring-1 ring-slate-900/5' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-200/50'
+            }`}
         >
           <Users className="h-4 w-4" /> Cover Requests
         </button>
@@ -336,9 +335,9 @@ export default function LeaveManagement() {
                             <td className="px-6 py-4">
                               <div className="flex flex-col gap-1 text-sm font-medium text-slate-700">
                                 <span className="flex items-center gap-1.5">
-                                  <CalendarDays className="h-4 w-4 text-slate-400"/> 
+                                  <CalendarDays className="h-4 w-4 text-slate-400" />
                                   {new Date(leave.startDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-                                  {leave.startTime && ` (${leave.startTime.slice(0,5)} - ${leave.endTime?.slice(0,5)})`}
+                                  {leave.startTime && ` (${leave.startTime.slice(0, 5)} - ${leave.endTime?.slice(0, 5)})`}
                                 </span>
                                 {leave.startDate !== leave.endDate && (
                                   <span className="flex items-center gap-1.5 text-slate-500 text-xs"><span className="w-4"></span> to {new Date(leave.endDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
@@ -364,15 +363,14 @@ export default function LeaveManagement() {
                             </td>
                             <td className="px-6 py-4 text-center">
                               {leave.documentUrl ? (
-                                <a href={`http://localhost:8080${leave.documentUrl}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[#005b9f] hover:text-[#003366] bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg border border-blue-100 transition-colors text-xs font-bold">
-                                  <FileText className="h-3.5 w-3.5" /> View
+                                <a href={leave.documentUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[#005b9f] hover:text-[#003366] bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg border border-blue-100 transition-colors text-xs font-bold">                                  <FileText className="h-3.5 w-3.5" /> View
                                 </a>
                               ) : <span className="text-slate-400 text-xs">-</span>}
                             </td>
                             <td className="px-6 py-4">{getStatusBadge(leave.status)}</td>
                             <td className="px-6 py-4 text-center">
                               {leave.status === 'PENDING' && new Date(leave.startDate) >= today ? (
-                                <button 
+                                <button
                                   onClick={() => handleCancel(leave.id)}
                                   className="inline-flex items-center gap-1.5 text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors"
                                   title="Cancel Request"
@@ -402,12 +400,12 @@ export default function LeaveManagement() {
         <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-in fade-in duration-200 overflow-y-auto">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden animate-in zoom-in-95 duration-200 border border-slate-100 my-8">
             <div className="px-6 py-5 border-b border-slate-100 bg-slate-50 flex justify-between items-center">
-              <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2"><Calendar className="h-5 w-5 text-[#005b9f]"/> Apply for Leave</h2>
+              <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2"><Calendar className="h-5 w-5 text-[#005b9f]" /> Apply for Leave</h2>
               <button onClick={() => setIsModalOpen(false)} className="p-2 text-slate-400 hover:bg-slate-200 rounded-full transition-colors"><X className="h-5 w-5" /></button>
             </div>
-            
+
             <form onSubmit={handleSubmit} className="p-6 space-y-5">
-              
+
               {/* Short Leave Toggle */}
               <div className="flex items-center gap-4 bg-slate-50 p-3 rounded-xl border border-slate-200 mb-2">
                 <label className="flex items-center gap-2 cursor-pointer">
@@ -421,7 +419,7 @@ export default function LeaveManagement() {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                
+
                 {/* Leave Type (Hidden if Short Leave) */}
                 {!isShortLeave ? (
                   <div>
@@ -446,8 +444,8 @@ export default function LeaveManagement() {
                     Covering Person *
                     <span className="ml-2 text-[10px] font-bold text-emerald-600 normal-case">({employees.length} available)</span>
                   </label>
-                  
-                  <button 
+
+                  <button
                     type="button"
                     onClick={() => setIsCoveringDropdownOpen(!isCoveringDropdownOpen)}
                     className={`${inputClass} flex justify-between items-center text-left`}
@@ -462,7 +460,7 @@ export default function LeaveManagement() {
                     <div className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
                       <div className="p-2 border-b border-slate-100 bg-slate-50 flex items-center gap-2">
                         <Search className="h-4 w-4 text-slate-400 ml-2" />
-                        <input 
+                        <input
                           type="text"
                           autoFocus
                           placeholder="Search name or Emp No..."
@@ -471,7 +469,7 @@ export default function LeaveManagement() {
                           className="w-full bg-transparent border-none text-sm text-slate-700 focus:ring-0 outline-none p-2"
                         />
                       </div>
-                      
+
                       <div className="max-h-60 overflow-y-auto">
                         {filteredEmployees.length === 0 ? (
                           <div className="p-4 text-center text-sm text-slate-500">No employees found.</div>
@@ -529,10 +527,10 @@ export default function LeaveManagement() {
               {/* Reason */}
               <div>
                 <label className={labelClass}>Reason *</label>
-                <select 
-                  required 
-                  value={reasonOption} 
-                  onChange={e => setReasonOption(e.target.value)} 
+                <select
+                  required
+                  value={reasonOption}
+                  onChange={e => setReasonOption(e.target.value)}
                   className={inputClass}
                 >
                   <option value="" disabled>-- Select a Reason --</option>
@@ -542,12 +540,12 @@ export default function LeaveManagement() {
                 </select>
 
                 {reasonOption === 'Other' && (
-                  <textarea 
-                    required 
-                    rows={3} 
-                    value={customReason} 
-                    onChange={e => setCustomReason(e.target.value)} 
-                    className={`${inputClass} mt-3 animate-in fade-in slide-in-from-top-2`} 
+                  <textarea
+                    required
+                    rows={3}
+                    value={customReason}
+                    onChange={e => setCustomReason(e.target.value)}
+                    className={`${inputClass} mt-3 animate-in fade-in slide-in-from-top-2`}
                     placeholder="Please specify your exact reason..."
                   ></textarea>
                 )}
@@ -556,13 +554,13 @@ export default function LeaveManagement() {
               {/* Document Upload */}
               <div>
                 <label className={labelClass}>Upload Document (Optional)</label>
-                <input 
-                  type="file" 
+                <input
+                  type="file"
                   onChange={handleFileUpload}
                   className="block w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-bold file:bg-[#005b9f]/10 file:text-[#005b9f] hover:file:bg-[#005b9f]/20 border border-slate-300 rounded-xl transition-all"
                 />
                 {uploading && <p className="text-xs text-[#005b9f] font-bold mt-2 animate-pulse">Uploading...</p>}
-                {documentUrl && !uploading && <p className="text-xs text-emerald-600 font-bold mt-2 flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5"/> Attached</p>}
+                {documentUrl && !uploading && <p className="text-xs text-emerald-600 font-bold mt-2 flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5" /> Attached</p>}
               </div>
 
               {/* Buttons */}

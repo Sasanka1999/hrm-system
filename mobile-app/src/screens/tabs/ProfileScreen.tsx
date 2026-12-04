@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, 
-  Alert, ActivityIndicator, Image, Platform 
+import {
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput,
+  Alert, ActivityIndicator, Image, Platform
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -73,7 +73,7 @@ export default function ProfileScreen() {
   const [profile, setProfile] = useState<Employee | null>(null);
   const [requests, setRequests] = useState<ChangeRequest[]>([]);
   const [pendingApprovals, setPendingApprovals] = useState<ChangeRequest[]>([]);
-  
+
   const [activeTab, setActiveTab] = useState<'PERSONAL' | 'REQUESTS' | 'DOCUMENTS' | 'DETAILS'>('PERSONAL');
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -84,7 +84,7 @@ export default function ProfileScreen() {
   const [emergencyContacts, setEmergencyContacts] = useState<EmergencyContact[]>([]);
   const [photoUrl, setPhotoUrl] = useState('');
   const [saving, setSaving] = useState(false);
-  
+
   // 🆕 Cache එක bust කරන්න අලුත් timestamp එකක් තියාගන්න state එකක්
   const [imgTimestamp, setImgTimestamp] = useState(Date.now());
 
@@ -95,11 +95,12 @@ export default function ProfileScreen() {
   const [docsModalOpen, setDocsModalOpen] = useState(false);
 
   // ⚠️ ඔයාගේ අලුත් IP එක
-  const API_IMAGE_URL = 'API_BASE_URL'; 
+  const API_IMAGE_URL = axiosClient.defaults.baseURL?.replace(/\/api\/?$/, '') || '';
 
   useEffect(() => {
     fetchAll();
   }, []);
+
 
   const fetchAll = async () => {
     if (!user?.employeeId) {
@@ -109,15 +110,25 @@ export default function ProfileScreen() {
     }
     try {
       setLoading(true);
-      setErrorMsg(null); 
-      
+      setErrorMsg(null);
+
       const [pRes, rRes, aRes] = await Promise.all([
         axiosClient.get('/profile/me'),
         axiosClient.get('/profile/my-change-requests').catch(() => ({ data: [] })),
         axiosClient.get('/profile/pending-approvals').catch(() => ({ data: [] }))
       ]);
-      
+
       const p: Employee = pRes.data;
+      console.log('PROFILE PHOTO URL:', p.photoUrl);
+      console.log('IMAGE BASE URL:', API_IMAGE_URL);
+      console.log(
+        'FINAL IMAGE URL:',
+        p.photoUrl
+          ? (p.photoUrl.startsWith('http')
+            ? p.photoUrl
+            : `${API_IMAGE_URL}${p.photoUrl.startsWith('/') ? '' : '/'}${p.photoUrl}`)
+          : 'NO PHOTO'
+      );
       setProfile(p);
       setMobile(p.mobile || '');
       setEmail(p.email || '');
@@ -125,7 +136,7 @@ export default function ProfileScreen() {
       setEmergencyContacts(p.emergencyContacts || []);
       setRequests(rRes.data || []);
       setPendingApprovals(aRes.data || []);
-      
+
     } catch (err: any) {
       console.error("🚨 PROFILE FETCH ERROR:", err.response?.data || err.message);
       setErrorMsg(err.response?.data?.message || 'Failed to load profile. Please try again later.');
@@ -139,7 +150,7 @@ export default function ProfileScreen() {
     LockManager.setBypassLock(true, 15000);
 
     let result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'], 
+      mediaTypes: ['images'],
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.5,
@@ -152,13 +163,13 @@ export default function ProfileScreen() {
 
   const uploadPhoto = async (uri: string) => {
     const formData = new FormData();
-    
+
     // 🆕 Android සහ iOS වලට වෙන වෙනම uri හැඩගස්වන්න ඕනේ
     const fileUri = Platform.OS === 'android' ? uri : uri.replace('file://', '');
 
     formData.append('file', {
       uri: fileUri,
-      name: `profile_${user?.employeeId}_${Date.now()}.jpg`, 
+      name: `profile_${user?.employeeId}_${Date.now()}.jpg`,
       type: 'image/jpeg',
     } as any);
 
@@ -169,15 +180,15 @@ export default function ProfileScreen() {
           'Content-Type': 'multipart/form-data',
         },
       });
-      
+
       const uploadedUrl = res.data.url ? res.data.url : res.data;
-      
+
       // 🆕 අලුත් ෆොටෝ එක සේව් කරලා, ඔටෝම Profile එක Update කරනවා
       setPhotoUrl(uploadedUrl);
-      setImgTimestamp(Date.now()); 
-      
+      setImgTimestamp(Date.now());
+
       await savePersonalInfo(uploadedUrl); // Auto Save
-      
+
     } catch (err: any) {
       console.error("Upload Error:", err.response?.data || err);
       Alert.alert('Error', 'Failed to upload photo. Please check file size or format.');
@@ -189,10 +200,10 @@ export default function ProfileScreen() {
   const savePersonalInfo = async (overridePhotoUrl?: string) => {
     setSaving(true);
     try {
-      await axiosClient.put('/profile/me', { 
-        mobile, 
-        emergencyContacts, 
-        photoUrl: overridePhotoUrl || photoUrl 
+      await axiosClient.put('/profile/me', {
+        mobile,
+        emergencyContacts,
+        photoUrl: overridePhotoUrl || photoUrl
       });
       Alert.alert('Success', 'Profile updated successfully!');
       // fetchAll() කියන එක අයින් කළා, මොකද අපි දැනටමත් UI එක අප්ඩේට් කරලා තියෙන්නේ
@@ -268,11 +279,13 @@ export default function ProfileScreen() {
       <View style={styles.header}>
         <View style={styles.avatarContainer}>
           {saving ? (
-             <ActivityIndicator size="large" color="#005b9f" />
+            <ActivityIndicator size="large" color="#005b9f" />
           ) : photoUrl ? (
-            <Image 
-              source={{ uri: `${API_IMAGE_URL}${photoUrl}?t=${imgTimestamp}` }} 
-              style={styles.avatar} 
+            <Image
+              source={{
+                uri: `${API_IMAGE_URL}${photoUrl.startsWith('/') ? photoUrl : `/${photoUrl}`}?t=${imgTimestamp}`,
+              }}
+              style={styles.avatar}
             />
           ) : (
             <Ionicons name="person" size={40} color="#cbd5e1" />
@@ -312,13 +325,13 @@ export default function ProfileScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.contentContainer} showsVerticalScrollIndicator={false}>
-        
+
         {/* ================= PERSONAL TAB ================= */}
         {activeTab === 'PERSONAL' && (
           <View>
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Contact Information</Text>
-              
+
               <Text style={styles.label}>Email Address (Cannot be changed)</Text>
               <View style={[styles.input, { backgroundColor: '#f1f5f9', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
                 <Text style={{ color: '#64748b', fontSize: 14 }}>{email}</Text>
@@ -327,7 +340,7 @@ export default function ProfileScreen() {
               <Text style={{ fontSize: 11, color: '#f97316', marginBottom: 10, fontWeight: '600' }}>
                 * To change your email, please contact HR.
               </Text>
-              
+
               <Text style={styles.label}>Mobile Number</Text>
               <TextInput style={styles.input} value={mobile} onChangeText={setMobile} keyboardType="phone-pad" />
             </View>
@@ -368,12 +381,12 @@ export default function ProfileScreen() {
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Request Bank Change</Text>
               <Text style={styles.subText}>This will go through the approval chain.</Text>
-              
-              <TextInput style={styles.input} placeholder="Bank Name *" value={bankForm.bankName} onChangeText={(v) => setBankForm({...bankForm, bankName: v})} />
-              <TextInput style={styles.input} placeholder="Branch *" value={bankForm.branchName} onChangeText={(v) => setBankForm({...bankForm, branchName: v})} />
-              <TextInput style={styles.input} placeholder="Account No *" value={bankForm.accountNumber} onChangeText={(v) => setBankForm({...bankForm, accountNumber: v})} />
-              <TextInput style={styles.input} placeholder="Account Holder Name *" value={bankForm.accountHolderName} onChangeText={(v) => setBankForm({...bankForm, accountHolderName: v})} />
-              
+
+              <TextInput style={styles.input} placeholder="Bank Name *" value={bankForm.bankName} onChangeText={(v) => setBankForm({ ...bankForm, bankName: v })} />
+              <TextInput style={styles.input} placeholder="Branch *" value={bankForm.branchName} onChangeText={(v) => setBankForm({ ...bankForm, branchName: v })} />
+              <TextInput style={styles.input} placeholder="Account No *" value={bankForm.accountNumber} onChangeText={(v) => setBankForm({ ...bankForm, accountNumber: v })} />
+              <TextInput style={styles.input} placeholder="Account Holder Name *" value={bankForm.accountHolderName} onChangeText={(v) => setBankForm({ ...bankForm, accountHolderName: v })} />
+
               <TouchableOpacity style={styles.submitBtn} onPress={submitBankChange} disabled={requestSubmitting}>
                 {requestSubmitting ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitBtnText}>SUBMIT REQUEST</Text>}
               </TouchableOpacity>
@@ -492,7 +505,7 @@ const styles = StyleSheet.create({
   badgeRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#fff', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20 },
   badgeText: { fontSize: 11, fontWeight: 'bold', color: '#005b9f' },
-  
+
   tabContainer: { backgroundColor: '#fff', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#e2e8f0' },
   tabBtn: { paddingHorizontal: 20, paddingVertical: 8, marginHorizontal: 5, borderRadius: 20 },
   activeTab: { backgroundColor: '#f97316' },
@@ -505,12 +518,12 @@ const styles = StyleSheet.create({
   subText: { fontSize: 12, color: '#f97316', marginBottom: 10, fontWeight: 'bold' },
   label: { fontSize: 12, fontWeight: 'bold', color: '#475569', marginBottom: 5, marginTop: 10 },
   input: { backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 10, padding: 12, fontSize: 14, marginBottom: 10 },
-  
+
   addBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#005b9f', paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 },
   addBtnText: { color: '#fff', fontSize: 12, fontWeight: 'bold', marginLeft: 4 },
   emergencyCard: { backgroundColor: '#f8fafc', padding: 15, borderRadius: 12, marginBottom: 15, borderWidth: 1, borderColor: '#e2e8f0' },
   removeBtn: { alignSelf: 'flex-end', marginBottom: -10 },
-  
+
   saveBtn: { backgroundColor: '#f97316', padding: 15, borderRadius: 12, alignItems: 'center', marginTop: 10 },
   saveBtnText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },
   submitBtn: { backgroundColor: '#005b9f', padding: 12, borderRadius: 10, alignItems: 'center', marginTop: 10 },

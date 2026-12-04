@@ -15,7 +15,7 @@ export default function NoticePopup() {
   const [popups, setPopups] = useState<Announcement[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isVisible, setIsVisible] = useState(false);
-  
+
   // 🆕 Document Viewer State
   const [viewDocUrl, setViewDocUrl] = useState<string | null>(null);
 
@@ -69,7 +69,7 @@ export default function NoticePopup() {
               <X className="h-5 w-5" />
             </button>
           </div>
-          
+
           {/* Content */}
           <div className="p-6">
             <div className="mb-4">
@@ -78,7 +78,7 @@ export default function NoticePopup() {
                 {current.priority} PRIORITY
               </span>
             </div>
-            
+
             <h3 className="text-xl font-bold text-slate-800 mb-3">{current.title}</h3>
             <p className="text-sm text-slate-600 whitespace-pre-wrap">{current.content}</p>
 
@@ -98,7 +98,7 @@ export default function NoticePopup() {
             <span className="text-xs text-slate-500">
               {popups.length > 1 ? `${currentIndex + 1} of ${popups.length} notices` : ''}
             </span>
-            <button 
+            <button
               onClick={handleClose}
               className="px-6 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-lg hover:bg-indigo-700 transition-colors"
             >
@@ -122,16 +122,14 @@ export default function NoticePopup() {
             </div>
             <div className="flex-1 bg-slate-100 overflow-auto p-2 flex items-center justify-center">
               {isPdf(viewDocUrl) ? (
-                <iframe 
-                  src={`http://localhost:8080${viewDocUrl}`} 
-                  className="w-full h-full border-0 rounded-lg shadow-sm" 
+                <iframe
+                  src={viewDocUrl || ''} className="w-full h-full border-0 rounded-lg shadow-sm"
                   title="PDF Viewer"
                 />
               ) : (
-                <img 
-                  src={`http://localhost:8080${viewDocUrl}`} 
-                  alt="Attachment" 
-                  className="max-w-full max-h-full object-contain rounded-lg shadow-sm" 
+                <img
+                  src={viewDocUrl || ''} alt="Attachment"
+                  className="max-w-full max-h-full object-contain rounded-lg shadow-sm"
                 />
               )}
             </div>

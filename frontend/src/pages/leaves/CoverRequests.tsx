@@ -105,10 +105,10 @@ export default function CoverRequests() {
                     <td className="px-6 py-4">
                       <div className="flex flex-col gap-1 text-xs font-medium text-slate-700">
                         <span className="flex items-center gap-1.5">
-                          <CalendarDays className="h-3.5 w-3.5 text-slate-400"/> 
+                          <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
                           {new Date(req.startDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
                           {/* 🆕 Short leave වෙලාවන් */}
-                          {req.startTime && ` (${req.startTime.slice(0,5)} - ${req.endTime?.slice(0,5)})`}
+                          {req.startTime && ` (${req.startTime.slice(0, 5)} - ${req.endTime?.slice(0, 5)})`}
                         </span>
                         {req.startDate !== req.endDate && (
                           <span className="flex items-center gap-1.5 text-slate-500"><span className="w-3.5"></span> to {new Date(req.endDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}</span>
@@ -120,8 +120,7 @@ export default function CoverRequests() {
                     </td>
                     <td className="px-6 py-4 text-center">
                       {req.documentUrl ? (
-                        <a href={`http://localhost:8080${req.documentUrl}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[#005b9f] hover:text-[#003366] bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg border border-blue-100 transition-colors text-xs font-bold">
-                          <FileText className="h-3.5 w-3.5" /> View
+                        <a href={req.documentUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-[#005b9f] hover:text-[#003366] bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-lg border border-blue-100 transition-colors text-xs font-bold">                          <FileText className="h-3.5 w-3.5" /> View
                         </a>
                       ) : <span className="text-slate-400 text-xs">-</span>}
                     </td>
@@ -149,29 +148,28 @@ export default function CoverRequests() {
             <div className={`px-6 py-5 flex justify-between items-center text-white ${actionType === 'APPROVED' ? 'bg-emerald-600' : 'bg-rose-600'}`}>
               <div>
                 <h2 className="text-lg font-bold flex items-center gap-2">
-                  {actionType === 'APPROVED' ? <CheckCircle2 className="h-5 w-5" /> : <XCircle className="h-5 w-5" />} 
+                  {actionType === 'APPROVED' ? <CheckCircle2 className="h-5 w-5" /> : <XCircle className="h-5 w-5" />}
                   {actionType === 'APPROVED' ? 'Approve Cover Request' : 'Reject Cover Request'}
                 </h2>
                 <p className="text-white/80 text-xs mt-0.5">{selectedRequest.employeeName}</p>
               </div>
               <button onClick={() => setIsModalOpen(false)} className="p-2 hover:bg-white/20 rounded-full transition-colors"><X className="h-5 w-5" /></button>
             </div>
-            
+
             <div className="p-6">
               <p className="text-sm text-slate-600 mb-6 leading-relaxed">
-                Are you sure you want to <strong className={actionType === 'APPROVED' ? 'text-emerald-600' : 'text-rose-600'}>{actionType.toLowerCase()}</strong> the cover request from <strong>{selectedRequest.employeeName}</strong>? 
+                Are you sure you want to <strong className={actionType === 'APPROVED' ? 'text-emerald-600' : 'text-rose-600'}>{actionType.toLowerCase()}</strong> the cover request from <strong>{selectedRequest.employeeName}</strong>?
               </p>
               <div className="flex justify-end gap-3 pt-2">
                 <button type="button" onClick={() => setIsModalOpen(false)} className="px-5 py-2.5 text-sm font-bold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition-all">
                   Cancel
                 </button>
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   onClick={submitAction}
                   disabled={submitting}
-                  className={`px-5 py-2.5 text-sm font-bold text-white rounded-xl shadow-md transition-all flex items-center gap-2 disabled:opacity-50 ${
-                    actionType === 'APPROVED' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'
-                  }`}
+                  className={`px-5 py-2.5 text-sm font-bold text-white rounded-xl shadow-md transition-all flex items-center gap-2 disabled:opacity-50 ${actionType === 'APPROVED' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'
+                    }`}
                 >
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
                   Confirm {actionType === 'APPROVED' ? 'Approval' : 'Rejection'}

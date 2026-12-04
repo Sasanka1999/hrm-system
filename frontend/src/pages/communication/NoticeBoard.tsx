@@ -342,12 +342,12 @@ export default function NoticeBoard() {
             </div>
             <div className="flex-1 bg-slate-100 overflow-hidden p-4 flex flex-col items-center justify-center">
               {isPdf(viewDocUrl) ? (
-                <iframe src={`http://localhost:8080${viewDocUrl}`} className="w-full h-full rounded-xl shadow-sm border border-slate-200 bg-white" title="PDF Viewer" />
+                <iframe src={viewDocUrl || ''} className="w-full h-full rounded-xl shadow-sm border border-slate-200 bg-white" title="PDF Viewer" />
               ) : (
-                <img src={`http://localhost:8080${viewDocUrl}`} alt="Attachment" className="max-w-full max-h-full object-contain rounded-xl shadow-sm" />
+                <img src={viewDocUrl || ''} alt="Attachment" className="max-w-full max-h-full object-contain rounded-xl shadow-sm" />
               )}
               <div className="mt-4 text-center">
-                <a href={`http://localhost:8080${viewDocUrl}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm text-[#005b9f] hover:text-[#003366] bg-white border border-slate-200 px-4 py-2 rounded-lg shadow-sm font-bold transition-all">
+                <a href={viewDocUrl || ''} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-sm text-[#005b9f] hover:text-[#003366] bg-white border border-slate-200 px-4 py-2 rounded-lg shadow-sm font-bold transition-all">
                   <Eye className="h-4 w-4" /> Open in new tab
                 </a>
               </div>

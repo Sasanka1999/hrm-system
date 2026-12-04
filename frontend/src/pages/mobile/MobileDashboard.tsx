@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axiosClient from '../../api/axiosClient';
-import { 
-  ClipboardList, FileText, Calendar, Users, MessageSquare, Book, 
+import {
+  ClipboardList, FileText, Calendar, Users, MessageSquare, Book,
   Clock, Monitor, BookOpen, Wallet, CalendarDays, LogOut, Settings,
   Bell, MapPin, AlertCircle, Building2, Activity
 } from 'lucide-react';
@@ -52,13 +52,12 @@ export default function MobileDashboard() {
 
   return (
     <div className="min-h-screen bg-white pb-16 relative">
-      
+
       {/* Logo & Header */}
       <div className="flex flex-col items-center pt-6 pb-4 bg-white">
         <div className="h-14 flex items-center justify-center mb-4">
           {companyLogo ? (
-            <img src={`http://localhost:8080${companyLogo}`} alt="Logo" className="h-12 object-contain" />
-          ) : (
+            <img src={companyLogo} alt="Logo" className="h-12 object-contain" />) : (
             <div className="h-12 w-12 bg-[#00468b] rounded-lg flex items-center justify-center text-white font-bold text-xl">
               <Building2 className="h-6 w-6" />
             </div>
@@ -74,9 +73,9 @@ export default function MobileDashboard() {
             Timeline
           </button>
           <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 h-14 w-14 rounded-full border-[3px] border-white bg-slate-200 shadow-md flex items-center justify-center z-10 overflow-hidden">
-             <span className="text-[#00468b] font-bold text-lg">
-               {user.username ? user.username.charAt(0).toUpperCase() : 'A'}
-             </span>
+            <span className="text-[#00468b] font-bold text-lg">
+              {user.username ? user.username.charAt(0).toUpperCase() : 'A'}
+            </span>
           </div>
         </div>
       </div>
@@ -93,7 +92,7 @@ export default function MobileDashboard() {
         {menuItems.map((item, index) => {
           const Icon = item.icon;
           return (
-            <button 
+            <button
               key={index}
               onClick={() => navigate(item.path)}
               className="relative flex flex-col items-center justify-center gap-2 group"
@@ -105,7 +104,7 @@ export default function MobileDashboard() {
                   </span>
                 )}
                 <div className="h-16 w-16 rounded-2xl border border-slate-200 bg-white flex items-center justify-center shadow-sm group-active:scale-95 transition-transform">
-                   <Icon className="h-7 w-7 text-[#00468b]" strokeWidth={1.5} />
+                  <Icon className="h-7 w-7 text-[#00468b]" strokeWidth={1.5} />
                 </div>
               </div>
               <span className="text-[10px] font-bold text-[#00468b] text-center leading-tight w-full px-1">

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  View, Text, StyleSheet, Modal, TouchableOpacity, FlatList, 
-  ActivityIndicator, Alert, Linking 
+import {
+  View, Text, StyleSheet, Modal, TouchableOpacity, FlatList,
+  ActivityIndicator, Alert, Linking
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
@@ -31,7 +31,7 @@ export default function DocumentsModal({ employeeId, canVerify, canUpload, onClo
   const [uploading, setUploading] = useState(false);
 
   const targetEmployeeId = employeeId || user?.employeeId;
-  const API_BASE_URL = 'http://192.168.0.3:8080'; // ඔයාගේ Backend IP එක මෙතනට දාන්න
+  const API_BASE_URL = axiosClient.defaults.baseURL?.replace(/\/api\/?$/, '') || '';
 
   useEffect(() => {
     fetchDocuments();
@@ -40,16 +40,16 @@ export default function DocumentsModal({ employeeId, canVerify, canUpload, onClo
   const fetchDocuments = async () => {
     if (!targetEmployeeId) { setLoading(false); return; }
     try {
-      const endpoint = employeeId 
-        ? `/employee-documents/employee/${targetEmployeeId}` 
+      const endpoint = employeeId
+        ? `/employee-documents/employee/${targetEmployeeId}`
         : `/profile/documents`; // ඔයාගේ Backend endpoint එකට අනුව මේක වෙනස් කරන්න
-      
+
       const res = await axiosClient.get(endpoint);
       setDocuments(res.data || []);
     } catch (err: any) {
       console.error("Error fetching docs:", err);
       // ඩේටා නැත්නම් හෝ endpoint එක වැරදි නම් empty array එකක් දානවා
-      setDocuments([]); 
+      setDocuments([]);
     } finally {
       setLoading(false);
     }
@@ -113,7 +113,7 @@ export default function DocumentsModal({ employeeId, canVerify, canUpload, onClo
     <Modal visible={true} animationType="slide" transparent={true} onRequestClose={onClose}>
       <View style={styles.overlay}>
         <View style={styles.modalContainer}>
-          
+
           {/* Header */}
           <View style={styles.header}>
             <Text style={styles.headerTitle}>My Documents</Text>
@@ -150,10 +150,17 @@ export default function DocumentsModal({ employeeId, canVerify, canUpload, onClo
                         <Text style={[styles.statusText, { color: colors.text }]}>{item.status}</Text>
                       </View>
                     </View>
-                    <TouchableOpacity 
+                    <TouchableOpacity
                       style={styles.viewBtn}
-                      onPress={() => Linking.openURL(`${API_BASE_URL}${item.documentUrl}`)}
-                    >
+                      onPress={() => {
+                        const documentUrl = item.documentUrl.startsWith('http')
+                          ? item.documentUrl
+                          : `${API_BASE_URL}${item.documentUrl.startsWith('/') ? '' : '/'}${item.documentUrl}`;
+
+                        Linking.openURL(documentUrl).catch(() => {
+                          Alert.alert('Error', 'Unable to open document.');
+                        });
+                      }}                    >
                       <Ionicons name="eye" size={20} color="#f97316" />
                     </TouchableOpacity>
                   </View>
@@ -165,9 +172,9 @@ export default function DocumentsModal({ employeeId, canVerify, canUpload, onClo
           {/* Upload Button */}
           {canUpload && (
             <View style={styles.footer}>
-              <TouchableOpacity 
-                style={styles.uploadBtn} 
-                onPress={pickAndUpload} 
+              <TouchableOpacity
+                style={styles.uploadBtn}
+                onPress={pickAndUpload}
                 disabled={uploading}
               >
                 {uploading ? (

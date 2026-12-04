@@ -29,7 +29,7 @@ export default function FleetManagement() {
   const [tripDateFilter, setTripDateFilter] = useState('');
   const [meterDateFilter, setMeterDateFilter] = useState('');
 
-  const API_IMAGE_URL = 'http://localhost:8080';
+const API_IMAGE_URL = '';
 
   const fetchData = async () => {
     setLoading(true);

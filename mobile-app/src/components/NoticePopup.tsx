@@ -21,12 +21,12 @@ export default function NoticePopup() {
     const fetchPopupNotice = async () => {
       try {
         const res = await axiosClient.get('/announcements/my');
-        
+
         const today = new Date();
-        const activePopup = res.data.find((n: any) => 
+        const activePopup = res.data.find((n: any) =>
           n.isPopup === true && new Date(n.expiryDate) >= today
         );
-        
+
         if (activePopup) {
           setPopupNotice(activePopup);
         }
@@ -41,11 +41,17 @@ export default function NoticePopup() {
   if (!popupNotice) return null;
 
   const handleViewDoc = () => {
-    if (popupNotice.documentUrl) {
-      Linking.openURL(`${API_IMAGE_URL}${popupNotice.documentUrl}`).catch(() => {
-        Alert.alert('Error', 'Cannot open the document.');
-      });
-    }
+    const url = popupNotice.documentUrl?.trim();
+
+    if (!url) return;
+
+    const fullUrl = /^https?:\/\//i.test(url)
+      ? url
+      : `${API_IMAGE_URL}${url.startsWith('/') ? '' : '/'}${url}`;
+
+    Linking.openURL(fullUrl).catch(() => {
+      Alert.alert('Error', 'Cannot open the document.');
+    });
   };
 
   return (
@@ -58,11 +64,11 @@ export default function NoticePopup() {
             </View>
             <Text style={styles.title}>New Announcement</Text>
           </View>
-          
+
           <ScrollView style={styles.contentBox}>
             <Text style={styles.noticeTitle}>{popupNotice.title}</Text>
             <Text style={styles.noticeContent}>{popupNotice.content}</Text>
-            
+
             {popupNotice.documentUrl && (
               <TouchableOpacity style={styles.docBtn} onPress={handleViewDoc}>
                 <Ionicons name="document-text" size={18} color="#005b9f" />

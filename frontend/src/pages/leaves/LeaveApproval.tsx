@@ -35,13 +35,13 @@ export default function LeaveApproval() {
   const [leaves, setLeaves] = useState<LeaveRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('ALL');
-  
+
   const [selectedLeave, setSelectedLeave] = useState<LeaveRecord | null>(null);
   const [comment, setComment] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [actionType, setActionType] = useState<'APPROVED' | 'REJECTED'>('APPROVED');
   const [submitting, setSubmitting] = useState(false);
-  
+
   const confirm = useConfirm();
 
   const fetchLeaves = () => {
@@ -140,12 +140,11 @@ export default function LeaveApproval() {
             >
               <div className="flex items-center justify-between mb-3">
                 <span className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">{s.label}</span>
-                <div className={`p-2 rounded-xl ring-1 ${
-                  s.color === 'slate' ? 'bg-slate-50 text-slate-600 ring-slate-100' :
-                  s.color === 'amber' ? 'bg-amber-50 text-amber-600 ring-amber-100' :
-                  s.color === 'emerald' ? 'bg-emerald-50 text-emerald-600 ring-emerald-100' :
-                  'bg-rose-50 text-rose-600 ring-rose-100'
-                }`}>
+                <div className={`p-2 rounded-xl ring-1 ${s.color === 'slate' ? 'bg-slate-50 text-slate-600 ring-slate-100' :
+                    s.color === 'amber' ? 'bg-amber-50 text-amber-600 ring-amber-100' :
+                      s.color === 'emerald' ? 'bg-emerald-50 text-emerald-600 ring-emerald-100' :
+                        'bg-rose-50 text-rose-600 ring-rose-100'
+                  }`}>
                   <Icon className="h-5 w-5" />
                 </div>
               </div>
@@ -160,16 +159,14 @@ export default function LeaveApproval() {
           <button
             key={tab}
             onClick={() => setFilter(tab)}
-            className={`flex-1 min-w-[120px] px-4 py-2.5 text-sm font-bold whitespace-nowrap rounded-xl transition-all flex items-center justify-center gap-2 ${
-              filter === tab
+            className={`flex-1 min-w-[120px] px-4 py-2.5 text-sm font-bold whitespace-nowrap rounded-xl transition-all flex items-center justify-center gap-2 ${filter === tab
                 ? 'bg-[#005b9f] text-white shadow-md'
                 : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
-            }`}
+              }`}
           >
             {tab === 'ALL' ? 'All Leaves' : STATUS_META[tab]?.label || tab}
-            <span className={`px-2 py-0.5 rounded-md text-[10px] ${
-              filter === tab ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
-            }`}>
+            <span className={`px-2 py-0.5 rounded-md text-[10px] ${filter === tab ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+              }`}>
               {tab === 'ALL' ? counts.ALL : counts[tab as keyof typeof counts] || 0}
             </span>
           </button>
@@ -208,7 +205,7 @@ export default function LeaveApproval() {
                   const statusMeta = STATUS_META[leave.status] || STATUS_META.PENDING;
                   const isCoverPending = leave.coverStatus === 'PENDING';
                   const isCoverApproved = leave.coverStatus === 'APPROVED';
-                  
+
                   return (
                     <tr key={leave.id} className="hover:bg-slate-50 transition-colors">
                       <td className="px-6 py-4">
@@ -227,8 +224,7 @@ export default function LeaveApproval() {
                           {leave.leaveType}
                         </span>
                         {leave.documentUrl && (
-                          <a href={`http://localhost:8080${leave.documentUrl}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 hover:text-[#005b9f] transition-colors mt-1">
-                            <FileText className="h-3.5 w-3.5" /> View Document
+                          <a href={leave.documentUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-[11px] font-bold text-slate-500 hover:text-[#005b9f] transition-colors mt-1">                            <FileText className="h-3.5 w-3.5" /> View Document
                           </a>
                         )}
                       </td>
@@ -237,7 +233,7 @@ export default function LeaveApproval() {
                           <CalendarDays className="h-4 w-4 text-slate-400" />
                           {formatDate(leave.startDate)}
                           {/* 🆕 Short Leave වෙලාවන් පෙන්නනවා */}
-                          {leave.startTime && ` (${leave.startTime.slice(0,5)} - ${leave.endTime?.slice(0,5)})`}
+                          {leave.startTime && ` (${leave.startTime.slice(0, 5)} - ${leave.endTime?.slice(0, 5)})`}
                         </div>
                         {leave.startDate !== leave.endDate && (
                           <div className="text-xs text-slate-500 ml-2 mt-1 font-medium">
@@ -249,13 +245,12 @@ export default function LeaveApproval() {
                         {leave.coveringPersonName ? (
                           <div className="flex flex-col">
                             <span className="text-sm font-bold text-slate-700">{leave.coveringPersonName}</span>
-                            <span className={`text-[10px] font-extrabold uppercase tracking-wide flex items-center gap-1 mt-0.5 ${
-                              isCoverApproved ? 'text-emerald-600' : 
-                              leave.coverStatus === 'REJECTED' ? 'text-rose-600' : 'text-amber-500'
-                            }`}>
-                              {isCoverPending ? <Clock className="h-3 w-3" /> : 
-                               isCoverApproved ? <UserCheck className="h-3 w-3" /> : 
-                               <XCircle className="h-3 w-3" />} 
+                            <span className={`text-[10px] font-extrabold uppercase tracking-wide flex items-center gap-1 mt-0.5 ${isCoverApproved ? 'text-emerald-600' :
+                                leave.coverStatus === 'REJECTED' ? 'text-rose-600' : 'text-amber-500'
+                              }`}>
+                              {isCoverPending ? <Clock className="h-3 w-3" /> :
+                                isCoverApproved ? <UserCheck className="h-3 w-3" /> :
+                                  <XCircle className="h-3 w-3" />}
                               {leave.coverStatus}
                             </span>
                           </div>
@@ -308,19 +303,19 @@ export default function LeaveApproval() {
             <div className={`px-6 py-5 flex justify-between items-center text-white ${actionType === 'APPROVED' ? 'bg-emerald-600' : 'bg-rose-600'}`}>
               <div>
                 <h2 className="text-lg font-bold flex items-center gap-2">
-                  {actionType === 'APPROVED' ? <CheckCircle2 className="h-5 w-5" /> : <XCircle className="h-5 w-5" />} 
+                  {actionType === 'APPROVED' ? <CheckCircle2 className="h-5 w-5" /> : <XCircle className="h-5 w-5" />}
                   {actionType === 'APPROVED' ? 'Approve Leave' : 'Reject Leave'}
                 </h2>
                 <p className="text-white/80 text-xs mt-0.5">{selectedLeave.employeeName}</p>
               </div>
               <button onClick={() => setIsModalOpen(false)} className="p-2 hover:bg-white/20 rounded-full transition-colors"><X className="h-5 w-5" /></button>
             </div>
-            
+
             <form onSubmit={submitAction} className="p-6">
               <div className="bg-slate-50 rounded-xl p-4 mb-5 border border-slate-100">
                 <p className="text-sm text-slate-600 font-medium">
-                  Duration: <strong className="text-slate-900">{formatDate(selectedLeave.startDate)}</strong> 
-                  {selectedLeave.startTime && ` (${selectedLeave.startTime.slice(0,5)} - ${selectedLeave.endTime?.slice(0,5)})`}
+                  Duration: <strong className="text-slate-900">{formatDate(selectedLeave.startDate)}</strong>
+                  {selectedLeave.startTime && ` (${selectedLeave.startTime.slice(0, 5)} - ${selectedLeave.endTime?.slice(0, 5)})`}
                   {selectedLeave.startDate !== selectedLeave.endDate && ` to ${formatDate(selectedLeave.endDate)}`}
                 </p>
               </div>
@@ -346,9 +341,8 @@ export default function LeaveApproval() {
                 <button
                   type="submit"
                   disabled={submitting || (actionType === 'REJECTED' && !comment.trim())}
-                  className={`inline-flex items-center gap-2 px-5 py-2.5 text-white text-sm font-bold rounded-xl shadow-md transition-all disabled:opacity-50 ${
-                    actionType === 'APPROVED' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'
-                  }`}
+                  className={`inline-flex items-center gap-2 px-5 py-2.5 text-white text-sm font-bold rounded-xl shadow-md transition-all disabled:opacity-50 ${actionType === 'APPROVED' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'
+                    }`}
                 >
                   {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                   Confirm {actionType === 'APPROVED' ? 'Approve' : 'Reject'}

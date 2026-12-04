@@ -22,7 +22,7 @@ export default function CalendarPage() {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [selectedDate, setSelectedDate] = useState(new Date());
-  const [loading, setLoading] = useState(false);
+  const [, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   // Form State

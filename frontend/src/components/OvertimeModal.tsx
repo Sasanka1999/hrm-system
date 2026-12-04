@@ -10,7 +10,7 @@ interface Props {
 
 export default function OvertimeModal({ employeeId, employeeName, onClose }: Props) {
   const [records, setRecords] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   
   // 🆕 Form (Month/Year වෙනුවට Date සහ Reason)
   const [otDate, setOtDate] = useState(new Date().toISOString().split('T')[0]);
