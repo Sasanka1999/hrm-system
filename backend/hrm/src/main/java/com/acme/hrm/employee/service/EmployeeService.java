@@ -658,7 +658,7 @@ public class EmployeeService {
         EmploymentStatus activeStatus = employmentStatusRepository.findByName("Active").orElse(null);
         EmployeeType permanentType = employeeTypeRepository.findByName("Permanent").orElse(null);
 
-        int success = 0, failed = 0;
+        int success = 0, skipped = 0, failed = 0;
         List<String> errors = new ArrayList<>();
         List<String> warnings = new ArrayList<>();
 
@@ -729,7 +729,8 @@ public class EmployeeService {
 
                     String empNoKey = empNo.trim().toLowerCase();
                     if (empNoMap.containsKey(empNoKey)) {
-                        throw new RuntimeException("Employee No '" + empNo + "' already exists in company '" + company.getName() + "'.");
+                        skipped++;
+                        continue;
                     }
 
                     Branch branch = null;
@@ -926,7 +927,7 @@ public class EmployeeService {
             }
         }
 
-        return new BulkUploadResponse(success, failed, errors, warnings);
+        return new BulkUploadResponse(success, skipped, failed, errors, warnings);
     }
 
     public byte[] generateBulkUploadTemplate() throws IOException {

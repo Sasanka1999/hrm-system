@@ -20,6 +20,7 @@ interface Props {
 
 interface BulkUploadResult {
   successCount: number;
+  skippedCount: number;
   failedCount: number;
   errors: string[];
   warnings: string[];
@@ -134,11 +135,18 @@ export default function BulkUploadModal({ companies, onClose, onSuccess }: Props
               </div>
 
               {/* Summary Cards */}
-              <div className="grid grid-cols-2 gap-3">
+              {/* Summary Cards */}
+              <div className="grid grid-cols-3 gap-3">
                 <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-center">
-                  <p className="text-xs text-green-700 font-medium">Succeeded</p>
+                  <p className="text-xs text-green-700 font-medium">Imported</p>
                   <p className="text-2xl font-bold text-green-700">{result.successCount}</p>
                 </div>
+
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
+                  <p className="text-xs text-blue-700 font-medium">Skipped</p>
+                  <p className="text-2xl font-bold text-blue-700">{result.skippedCount}</p>
+                </div>
+
                 <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-center">
                   <p className="text-xs text-red-700 font-medium">Failed</p>
                   <p className="text-2xl font-bold text-red-700">{result.failedCount}</p>
@@ -197,7 +205,8 @@ export default function BulkUploadModal({ companies, onClose, onSuccess }: Props
 
               {!hasErrors && !hasWarnings && (
                 <div className="bg-gray-50 rounded-lg p-3 text-center text-sm text-gray-600">
-                  All rows imported successfully. 🎉
+                  Upload completed successfully. All new employees were imported.
+                  Existing employees were skipped.
                 </div>
               )}
             </div>
