@@ -152,7 +152,7 @@ public class AuthService {
                 .build();
         passwordResetRepository.save(reset);
 
-        String resetLink = "http://localhost:5174/reset-password?token=" + token;
+        String resetLink = "https://hrm.monikgroup.lk/reset-password?token=" + token;
         String emailBody = "Hello " + user.getFirstName() + ",\n\n" +
                 "You requested to reset your password. Click the link below:\n\n" +
                 resetLink + "\n\n" +

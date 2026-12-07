@@ -106,7 +106,7 @@ public class EmployeeService {
                     .build();
             passwordResetRepository.save(reset);
 
-            String resetUrl = "http://localhost:5174/reset-password?token=" + token;
+            String resetUrl = "https://hrm.monikgroup.lk/reset-password?token=" + token;
 
             String subject = "Welcome to HRM System - Account Created";
             String body = "Dear " + user.getFirstName() + ",\n\n" +
