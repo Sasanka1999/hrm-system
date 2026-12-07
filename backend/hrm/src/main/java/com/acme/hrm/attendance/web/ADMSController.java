@@ -38,7 +38,7 @@ public class ADMSController {
                 device -> { device.setLastPingTime(LocalDateTime.now()); deviceRepository.save(device); },
                 () -> log.warn("Unknown device pinged: {}", serialNumber)
         );
-        return "GET OPTION FROM: " + serialNumber + "\nStamp=9999\nOpStamp=9999\nErrorDelay=30\nDelay=10\nTransTimes=00:00;14:05\nTransInterval=1\nTransFlag=TransData AttLog OpLog\nTimeZone=5\nRealtime=1\nEncrypt=0\n";
+        return "GET OPTION FROM: " + serialNumber + "\nStamp=9999\nOpStamp=9999\nErrorDelay=30\nDelay=10\nTransTimes=00:00;14:05\nTransInterval=1\nTransFlag=TransData AttLog OpLog\nTimeZone=330\nRealtime=1\nEncrypt=0\n";
     }
 
     @GetMapping("/getrequest")
