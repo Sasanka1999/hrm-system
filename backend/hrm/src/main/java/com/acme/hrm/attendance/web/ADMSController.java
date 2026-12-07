@@ -70,6 +70,10 @@ public class ADMSController {
         log.info("Received data from SN: {}, Table: {}", serialNumber, table);
 
         if ("ATTLOG".equals(table)) {
+            log.info("RAW ATTLOG from device {}: {}", serialNumber, body);
+        }
+
+        if ("ATTLOG".equals(table)) {
             AttendanceDevice device = deviceRepository.findBySerialNumber(serialNumber).orElse(null);
             if (device == null) return "OK";
 
