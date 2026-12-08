@@ -7,9 +7,8 @@ public record LeaveSettingsRequest(
         int annualLeaves,
         int casualLeaves,
         int sickLeaves,
-        boolean saturdayHalfDay,
-        boolean sundayWorking,
-        // 🆕 අලුත් fields
-        boolean saturdayFirstTwoOff,
-        boolean saturdayLastHalfDay
+        Boolean saturdayHalfDay,
+        Boolean sundayWorking,
+        Boolean saturdayFirstTwoOff,
+        Boolean saturdayLastHalfDay
 ) {}

@@ -33,23 +33,26 @@ public class LeaveBalanceService {
         double sickDays = 0.0;
 
         if (year == dojYear) {
-            // 🆕 පළවෙනි අවුරුද්ද: මාසෙට 0.5 බැගින් (Accrual based on months passed)
             LocalDate endEvaluationDate;
+
             if (year == LocalDate.now().getYear()) {
-                endEvaluationDate = LocalDate.now(); // අද දිනය වෙනකම්
+                endEvaluationDate = LocalDate.now();
             } else {
-                endEvaluationDate = LocalDate.of(year, 12, 31); // පරණ අවුරුද්දක් නම් ඒ අවුරුද්දේ අන්තිම දිනය වෙනකම්
+                endEvaluationDate = LocalDate.of(year, 12, 31);
             }
 
             if (!endEvaluationDate.isBefore(employee.getDateOfJoining())) {
-                long monthsPassed = ChronoUnit.MONTHS.between(employee.getDateOfJoining(), endEvaluationDate);
+                long monthsPassed = ChronoUnit.MONTHS.between(
+                        employee.getDateOfJoining(), endEvaluationDate
+                );
                 annualDays = Math.min(6.0, monthsPassed * 0.5);
             }
+
             casualDays = 0.0;
             sickDays = 0.0;
 
-        } else if (year > dojYear) {
-            // 🆕 දෙවෙනි අවුරුද්ද සහ ඊට පස්සේ: ජොයින් වුන මාසය අනුව Annual ලීව්
+        } else if (year == dojYear + 1) {
+
             if (dojMonth >= 1 && dojMonth <= 3) {
                 annualDays = 14.0;
             } else if (dojMonth >= 4 && dojMonth <= 6) {
@@ -62,6 +65,12 @@ public class LeaveBalanceService {
 
             casualDays = (double) settings.getCasualLeaves();
             sickDays = (double) settings.getSickLeaves();
+
+        } else if (year >= dojYear + 2) {
+
+            annualDays = 14.0;
+            casualDays = (double) settings.getCasualLeaves();
+            sickDays = (double) settings.getSickLeaves();
         }
 
         saveOrUpdateBalance(employee, "ANNUAL", annualDays, year);
@@ -70,10 +79,12 @@ public class LeaveBalanceService {
     }
 
     private void saveOrUpdateBalance(Employee employee, String type, double totalDays, int year) {
-        Optional<LeaveBalance> existing = leaveBalanceRepository.findByEmployeeIdAndLeaveTypeAndYear(employee.getId(), type, year);
+        Optional<LeaveBalance> existing = leaveBalanceRepository
+                .findByEmployeeIdAndLeaveTypeAndYear(employee.getId(), type, year);
+
         if (existing.isPresent()) {
             LeaveBalance balance = existing.get();
-            balance.setTotalDays(totalDays); // අලුත් ඩේටා එකට අප්ඩේට් කරනවා
+            balance.setTotalDays(totalDays);
             leaveBalanceRepository.save(balance);
         } else {
             leaveBalanceRepository.save(LeaveBalance.builder()

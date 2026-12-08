@@ -24,7 +24,7 @@ public class CompanyLeaveSettings extends BaseEntity {
 
     @Builder.Default
     @Column(name = "sick_leaves", nullable = false)
-    private int sickLeaves = 14;
+    private int sickLeaves = 7;
 
     @Builder.Default
     @Column(name = "saturday_half_day", nullable = false)

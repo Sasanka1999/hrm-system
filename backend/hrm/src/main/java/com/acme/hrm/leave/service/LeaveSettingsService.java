@@ -22,10 +22,13 @@ public class LeaveSettingsService {
         return settingsRepository.findByCompanyId(companyId)
                 .orElseGet(() -> CompanyLeaveSettings.builder()
                         .company(companyRepository.findById(companyId).orElseThrow())
-                        .annualLeaves(14).casualLeaves(7).sickLeaves(14)
-                        .saturdayHalfDay(false).sundayWorking(false)
-                        .saturdayFirstTwoOff(true) // 🆕 Default: මුල් සති දෙකේ සෙනසුරාදා නිවාඩු
-                        .saturdayLastHalfDay(true) // 🆕 Default: අන්තිම සතිවල සෙනසුරාදා අඩක් වැඩ
+                        .annualLeaves(14)
+                        .casualLeaves(7)
+                        .sickLeaves(7)
+                        .saturdayHalfDay(false)
+                        .sundayWorking(false)
+                        .saturdayFirstTwoOff(true)
+                        .saturdayLastHalfDay(true)
                         .build());
     }
 
@@ -41,28 +44,44 @@ public class LeaveSettingsService {
                 .orElseThrow(() -> new RuntimeException("Company not found"));
 
         CompanyLeaveSettings settings = settingsRepository.findByCompanyId(req.companyId())
-                .orElseGet(() -> CompanyLeaveSettings.builder().company(company).build());
+                .orElseGet(() -> CompanyLeaveSettings.builder()
+                        .company(company)
+                        .build());
 
         settings.setAnnualLeaves(req.annualLeaves());
         settings.setCasualLeaves(req.casualLeaves());
         settings.setSickLeaves(req.sickLeaves());
-        settings.setSaturdayHalfDay(req.saturdayHalfDay());
-        settings.setSundayWorking(req.sundayWorking());
 
-        // 🆕 අලුත් Settings සේව් කිරීම
-        settings.setSaturdayFirstTwoOff(req.saturdayFirstTwoOff());
-        settings.setSaturdayLastHalfDay(req.saturdayLastHalfDay());
+        if (req.saturdayHalfDay() != null) {
+            settings.setSaturdayHalfDay(req.saturdayHalfDay());
+        }
+
+        if (req.sundayWorking() != null) {
+            settings.setSundayWorking(req.sundayWorking());
+        }
+
+        if (req.saturdayFirstTwoOff() != null) {
+            settings.setSaturdayFirstTwoOff(req.saturdayFirstTwoOff());
+        }
+
+        if (req.saturdayLastHalfDay() != null) {
+            settings.setSaturdayLastHalfDay(req.saturdayLastHalfDay());
+        }
 
         return mapToResponse(settingsRepository.save(settings));
     }
 
     private LeaveSettingsResponse mapToResponse(CompanyLeaveSettings s) {
         return new LeaveSettingsResponse(
-                s.getId(), s.getCompany().getId(),
-                s.getAnnualLeaves(), s.getCasualLeaves(), s.getSickLeaves(),
-                s.isSaturdayHalfDay(), s.isSundayWorking(),
-                // 🆕 අලුත් fields Response එකට add කිරීම
-                s.isSaturdayFirstTwoOff(), s.isSaturdayLastHalfDay()
+                s.getId(),
+                s.getCompany().getId(),
+                s.getAnnualLeaves(),
+                s.getCasualLeaves(),
+                s.getSickLeaves(),
+                s.isSaturdayHalfDay(),
+                s.isSundayWorking(),
+                s.isSaturdayFirstTwoOff(),
+                s.isSaturdayLastHalfDay()
         );
     }
 }
