@@ -14,6 +14,7 @@ interface Designation {
 
 export default function DesignationManagement() {
   const [designations, setDesignations] = useState<Designation[]>([]);
+  const [filterCompanyId, setFilterCompanyId] = useState('');
   const [companies, setCompanies] = useState<Company[]>([]);
   const [grades, setGrades] = useState<Grade[]>([]);
   
@@ -89,6 +90,9 @@ export default function DesignationManagement() {
 
   // Filter grades based on selected company
   const filteredGrades = grades.filter(g => g.companyId === Number(companyId));
+  const filteredDesignations = filterCompanyId
+    ? designations.filter(d => d.companyId === Number(filterCompanyId))
+    : designations;
 
   const columns: Column<Designation>[] = [
     { header: 'Code', accessor: 'code', render: (r) => <span className="font-semibold text-slate-700">{r.code}</span> },
@@ -126,7 +130,19 @@ export default function DesignationManagement() {
         </button>
       </div>
 
-      <DataTable data={designations} columns={columns} searchPlaceholder="Search designations..." />
+      <div className="mb-4 max-w-sm">
+        <label className="block text-sm font-medium text-gray-700 mb-1">Filter by Company</label>
+        <select
+          value={filterCompanyId}
+          onChange={e => setFilterCompanyId(e.target.value)}
+          className="w-full border rounded-lg p-2 bg-white"
+        >
+          <option value="">All Companies</option>
+          {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      </div>
+
+      <DataTable data={filteredDesignations} columns={columns} searchPlaceholder="Search designations..." />
 
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 backdrop-blur-sm">

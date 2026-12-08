@@ -21,6 +21,7 @@ interface Department {
 
 export default function DepartmentManagement() {
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [filterCompanyId, setFilterCompanyId] = useState('');
   const [companies, setCompanies] = useState<Company[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
   
@@ -130,6 +131,9 @@ export default function DepartmentManagement() {
   // Dropdown filters
   const filteredBranches = branches.filter(b => b.companyId === Number(companyId));
   const availableParents = departments.filter(d => d.companyId === Number(companyId) && d.id !== editingId);
+  const filteredDepartments = filterCompanyId
+    ? departments.filter(d => d.companyId === Number(filterCompanyId))
+    : departments;
 
   // Table Columns
   const columns: Column<Department>[] = [
@@ -171,7 +175,19 @@ export default function DepartmentManagement() {
         </button>
       </div>
 
-      <DataTable data={departments} columns={columns} searchPlaceholder="Search departments..." />
+      <div className="mb-4 max-w-sm">
+        <label className="block text-sm font-medium text-gray-700 mb-1">Filter by Company</label>
+        <select
+          value={filterCompanyId}
+          onChange={e => setFilterCompanyId(e.target.value)}
+          className="w-full border rounded-lg p-2 bg-white"
+        >
+          <option value="">All Companies</option>
+          {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+        </select>
+      </div>
+
+      <DataTable data={filteredDepartments} columns={columns} searchPlaceholder="Search departments..." />
 
       {/* Create/Edit Modal */}
       {isModalOpen && (
