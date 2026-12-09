@@ -14,6 +14,11 @@ import com.acme.hrm.employee.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -21,6 +26,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @RestController
 @RequestMapping("/api/devices")
@@ -168,40 +175,124 @@ public class DeviceManagementController {
 
     @Transactional(readOnly = true)
     @GetMapping("/{deviceId}/attendance")
-    public List<Map<String, Object>> getDeviceAttendance(@PathVariable Long deviceId) {
+    public Map<String, Object> getDeviceAttendance(
+            @PathVariable Long deviceId,
+
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "15") int size,
+
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate fromDate,
+
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate toDate,
+
+            @RequestParam(required = false) Long companyId,
+            @RequestParam(required = false) String search
+    ) {
         AttendanceDevice device = deviceRepository.findById(deviceId)
                 .orElseThrow(() -> new RuntimeException("Device not found"));
 
-        String reason = "Biometric Device: " + device.getName();
-        List<Map<String, Object>> result = new ArrayList<>();
+        if (page < 0) {
+            throw new IllegalArgumentException("Page must be zero or greater");
+        }
 
-        for (Attendance a : attendanceRepository.findAll()) {
-            if (reason.equals(a.getReason())) {
-                try {
+        if (size != 15 && size != 25 && size != 50 && size != 150) {
+            throw new IllegalArgumentException(
+                    "Page size must be 15, 25, 50 or 150"
+            );
+        }
+
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new IllegalArgumentException(
+                    "From date cannot be after To date"
+            );
+        }
+
+        String reason = "Biometric Device: " + device.getName();
+
+        LocalDateTime startDate = fromDate != null
+                ? fromDate.atStartOfDay()
+                : null;
+
+        LocalDateTime endDate = toDate != null
+                ? toDate.plusDays(1).atStartOfDay()
+                : null;
+
+        String searchTerm = search != null && !search.isBlank()
+                ? search.trim()
+                : null;
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(Sort.Direction.DESC, "punchTime")
+        );
+
+        Page<Attendance> attendancePage =
+                attendanceRepository.searchDeviceAttendance(
+                        reason,
+                        startDate,
+                        endDate,
+                        companyId,
+                        searchTerm,
+                        pageable
+                );
+
+        List<Map<String, Object>> records = attendancePage.getContent()
+                .stream()
+                .map(a -> {
                     Map<String, Object> map = new HashMap<>();
+
                     map.put("id", a.getId());
                     map.put("punchTime", a.getPunchTime());
                     map.put("punchType", a.getPunchType());
 
-                    if (a.getEmployee() != null) {
-                        Map<String, String> empMap = new HashMap<>();
-                        empMap.put("empNo", a.getEmployee().getEmpNo());
-                        empMap.put("epfNo", a.getEmployee().getEpfNo());
-                        empMap.put("companyName", a.getEmployee().getCompany() != null ? a.getEmployee().getCompany().getName() : "-");
-                        empMap.put("firstName", a.getEmployee().getFirstName());
-                        empMap.put("lastName", a.getEmployee().getLastName());
-                        map.put("employee", empMap);
-                    }
-                    result.add(map);
-                } catch (Exception ex) {
-                    System.err.println("Error mapping attendance: " + ex.getMessage());
-                }
-            }
-        }
+                    Employee employee = a.getEmployee();
 
-        return result.stream()
-                .sorted((a, b) -> ((java.time.LocalDateTime) b.get("punchTime")).compareTo((java.time.LocalDateTime) a.get("punchTime")))
-                .limit(100)
-                .collect(Collectors.toList());
+                    Map<String, Object> empMap = new HashMap<>();
+
+                    empMap.put("empNo", employee.getEmpNo());
+                    empMap.put("epfNo", employee.getEpfNo());
+                    empMap.put("firstName", employee.getFirstName());
+                    empMap.put("lastName", employee.getLastName());
+
+                    if (employee.getCompany() != null) {
+                        empMap.put("companyId", employee.getCompany().getId());
+                        empMap.put("companyName", employee.getCompany().getName());
+                    } else {
+                        empMap.put("companyId", null);
+                        empMap.put("companyName", "-");
+                    }
+
+                    map.put("employee", empMap);
+
+                    return map;
+                })
+                .toList();
+
+        List<Map<String, Object>> companies =
+                attendanceRepository.findDeviceAttendanceCompanies(reason)
+                        .stream()
+                        .map(row -> {
+                            Map<String, Object> company = new HashMap<>();
+                            company.put("id", row[0]);
+                            company.put("name", row[1]);
+                            return company;
+                        })
+                        .toList();
+
+        Map<String, Object> response = new HashMap<>();
+
+        response.put("records", records);
+        response.put("companies", companies);
+        response.put("currentPage", attendancePage.getNumber());
+        response.put("pageSize", attendancePage.getSize());
+        response.put("totalElements", attendancePage.getTotalElements());
+        response.put("totalPages", attendancePage.getTotalPages());
+
+        return response;
     }
 }
