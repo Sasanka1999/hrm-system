@@ -153,13 +153,27 @@ public class AuthService {
         passwordResetRepository.save(reset);
 
         String resetLink = "https://hrm.monikgroup.lk/reset-password?token=" + token;
+        String companyName = user.getCompany() != null
+                && user.getCompany().getName() != null
+                && !user.getCompany().getName().isBlank()
+                ? user.getCompany().getName()
+                : "Monik Group of Companies";
+
         String emailBody = "Hello " + user.getFirstName() + ",\n\n" +
                 "You requested to reset your password. Click the link below:\n\n" +
                 resetLink + "\n\n" +
                 "This link will expire in 1 hour.\n\n" +
-                "If you did not request this, please ignore this email.";
+                "If you did not request this, please ignore this email.\n\n" +
+                "Thank you,\n" + companyName + " HR Team";
 
-        emailService.sendEmail(user.getEmail(), "Password Reset Request", emailBody);
+        String subject = companyName + " - Password Reset Request";
+
+        emailService.sendEmail(
+                user.getEmail(),
+                subject,
+                emailBody,
+                companyName
+        );
 
         return "Password reset link sent to your email";
     }

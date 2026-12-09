@@ -108,19 +108,31 @@ public class EmployeeService {
 
             String resetUrl = "https://hrm.monikgroup.lk/reset-password?token=" + token;
 
-            String subject = "Welcome to HRM System - Account Created";
+            String companyName = user.getCompany() != null
+                    && user.getCompany().getName() != null
+                    && !user.getCompany().getName().isBlank()
+                    ? user.getCompany().getName()
+                    : "Monik Group of Companies";
+
+            String subject = companyName + " - Welcome / Account Created";
+
             String body = "Dear " + user.getFirstName() + ",\n\n" +
-                    "Welcome to the HRM System!\n\n" +
+                    "Welcome to " + companyName + "!\n\n" +
                     "Your employee account has been created successfully.\n\n" +
                     "Here are your login details:\n" +
                     "Username: " + user.getUsername() + "\n" +
                     "Temporary Password: " + tempPassword + "\n\n" +
-                    "For security reasons, please click the link below to set your own password:\n" +
+                    "For security reasons, please use the link below to set your own password:\n" +
                     resetUrl + "\n\n" +
                     "This link will expire in 24 hours.\n\n" +
-                    "Thank you,\nHR Management Team";
+                    "Thank you,\n" + companyName + " HR Team";
 
-            emailService.sendEmail(user.getEmail(), subject, body);
+            emailService.sendEmail(
+                    user.getEmail(),
+                    subject,
+                    body,
+                    companyName
+            );
             System.out.println("Welcome email sent to: " + user.getEmail());
 
         } catch (Exception e) {
