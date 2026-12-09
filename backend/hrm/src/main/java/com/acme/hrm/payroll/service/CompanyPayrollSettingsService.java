@@ -93,37 +93,12 @@ public class CompanyPayrollSettingsService {
 
         // Welfare Tiers
         if (req.welfareTiers() != null) {
-
             if (settings.getWelfareTiers() == null) {
                 settings.setWelfareTiers(new ArrayList<>());
             } else {
                 settings.getWelfareTiers().clear();
             }
 
-            for (WelfareTierDto dto : req.welfareTiers()) {
-                settings.getWelfareTiers().add(WelfareTier.builder()
-                        .settings(settings)
-                        .minSalary(dto.minSalary())
-                        .maxSalary(dto.maxSalary())
-                        .employeeRate(dto.employeeRate())
-                        .employerRate(dto.employerRate())
-                        .build());
-            }
-        }
-
-        if (req.welfareTiers() != null) {
-            for (WelfareTierDto dto : req.welfareTiers()) {
-                settings.getWelfareTiers().add(WelfareTier.builder()
-                        .settings(settings)
-                        .minSalary(dto.minSalary())
-                        .maxSalary(dto.maxSalary())
-                        .employeeRate(dto.employeeRate())
-                        .employerRate(dto.employerRate())
-                        .build());
-            }
-        }
-
-        if (req.welfareTiers() != null) {
             for (WelfareTierDto dto : req.welfareTiers()) {
                 settings.getWelfareTiers().add(WelfareTier.builder()
                         .settings(settings)
