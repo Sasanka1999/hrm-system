@@ -5,6 +5,7 @@ import com.acme.hrm.common.service.EmailService;
 import com.acme.hrm.employee.domain.*;
 import com.acme.hrm.employee.dto.*;
 import com.acme.hrm.employee.repository.EmployeeRepository;
+import com.acme.hrm.employee.repository.PendingEmployeeReportingPersonRepository;
 import com.acme.hrm.employee.repository.EmployeeTypeRepository;
 import com.acme.hrm.employee.repository.EmploymentStatusRepository;
 import com.acme.hrm.leave.service.LeaveBalanceService;
@@ -49,6 +50,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class EmployeeService {
 
     private final EmployeeRepository employeeRepository;
+    private final PendingEmployeeReportingPersonRepository pendingReportingRepository;
     private final CompanyRepository companyRepository;
     private final BranchRepository branchRepository;
     private final ShiftRepository shiftRepository;
@@ -89,7 +91,8 @@ public class EmployeeService {
             "Emergency Contact Name", "Emergency Contact Relationship",
             "Emergency Contact Phone", "Emergency Contact Address",
             "District", "Province", "Postal Code", "Country",
-            "Basic Salary (LKR)", "Reporting Person Emp No"
+            "Basic Salary (LKR)", "Reporting Person Emp No 1",
+            "Reporting Person Emp No 2", "Reporting Person Emp No 3"
     };
 
     private void sendWelcomeEmailWithResetLink(User user, String tempPassword) {
@@ -664,6 +667,15 @@ public class EmployeeService {
                 .filter(e -> !e.isDeleted() && e.getCompany() != null && e.getCompany().getId().equals(companyId))
                 .collect(Collectors.toMap(e -> e.getEmpNo().toLowerCase().trim(), e -> e, (a, b) -> a));
 
+        // Reporting persons can belong to any company in the group.
+        Map<String, Employee> reportingEmpNoMap = employeeRepository.findAll().stream()
+                .filter(e -> !e.isDeleted() && e.getEmpNo() != null && !e.getEmpNo().isBlank())
+                .collect(Collectors.toMap(
+                        e -> e.getEmpNo().trim().toLowerCase(),
+                        e -> e,
+                        (a, b) -> a
+                ));
+
         Role employeeRole = roleRepository.findByCode("EMPLOYEE").orElse(null);
         int currentYear = LocalDate.now().getYear();
 
@@ -733,7 +745,9 @@ public class EmployeeService {
                     String postalCode = getCellString(row.getCell(43));
                     String countryStr = getCellString(row.getCell(44));
                     BigDecimal basicSalary = getCellBigDecimal(row.getCell(45));
-                    String reportingEmpNo = getCellString(row.getCell(46));
+                    String reportingEmpNo1 = getCellString(row.getCell(46));
+                    String reportingEmpNo2 = getCellString(row.getCell(47));
+                    String reportingEmpNo3 = getCellString(row.getCell(48));
 
                     if (empNo == null || empNo.isBlank() || firstName == null || firstName.isBlank() || lastName == null || lastName.isBlank()) {
                         throw new RuntimeException("Emp No, First Name, and Last Name are required.");
@@ -775,14 +789,42 @@ public class EmployeeService {
                         throw new RuntimeException("Department '" + deptName + "' belongs to a different branch than '" + branchName + "'.");
                     }
 
-                    Employee reportingPerson = null;
-                    if (reportingEmpNo != null && !reportingEmpNo.isBlank()) {
-                        reportingPerson = empNoMap.get(reportingEmpNo.trim().toLowerCase());
-                        if (reportingPerson == null) {
-                            throw new RuntimeException("Reporting Person not found by Emp No: '" + reportingEmpNo + "'");
+                    Map<Integer, Employee> resolvedReportingPeople = new LinkedHashMap<>();
+                    Map<Integer, String> pendingReportingNumbers = new LinkedHashMap<>();
+
+                    List<String> reportingNumbers = Arrays.asList(
+                            reportingEmpNo1, reportingEmpNo2, reportingEmpNo3
+                    );
+
+                    Set<String> uniqueReportingNumbers = new HashSet<>();
+
+                    for (int level = 1; level <= 3; level++) {
+                        String reportingNumber = reportingNumbers.get(level - 1);
+
+                        if (reportingNumber == null || reportingNumber.isBlank()) {
+                            continue;
                         }
-                        if (reportingPerson.getEmpNo().equalsIgnoreCase(empNo.trim())) {
-                            throw new RuntimeException("Employee cannot be their own reporting person.");
+
+                        String reportingKey = reportingNumber.trim().toLowerCase();
+
+                        if (reportingKey.equals(empNo.trim().toLowerCase())) {
+                            throw new RuntimeException(
+                                    "Employee cannot be their own reporting person (Level " + level + ")."
+                            );
+                        }
+
+                        if (!uniqueReportingNumbers.add(reportingKey)) {
+                            throw new RuntimeException(
+                                    "Duplicate Reporting Person Emp No: '" + reportingNumber + "'."
+                            );
+                        }
+
+                        Employee foundReportingPerson = reportingEmpNoMap.get(reportingKey);
+
+                        if (foundReportingPerson != null) {
+                            resolvedReportingPeople.put(level, foundReportingPerson);
+                        } else {
+                            pendingReportingNumbers.put(level, reportingNumber.trim());
                         }
                     }
 
@@ -846,11 +888,16 @@ public class EmployeeService {
                     employee.setEmployeeType(permanentType);
                     employee.setSalaryType(SalaryType.MONTHLY);
 
-                    final Employee finalReportingPerson = reportingPerson;
-                    if (finalReportingPerson != null) {
+                    for (Map.Entry<Integer, Employee> entry : resolvedReportingPeople.entrySet()) {
                         employee.getReportingPersons().add(EmployeeReportingPerson.builder()
-                                .employee(employee).reportingPerson(finalReportingPerson).approvalLevel(1).build());
+                                .employee(employee)
+                                .reportingPerson(entry.getValue())
+                                .approvalLevel(entry.getKey())
+                                .build());
                     }
+
+                    final Map<Integer, String> finalPendingReportingNumbers =
+                            new LinkedHashMap<>(pendingReportingNumbers);
 
                     if (anyNotBlank(bankName, bankBranch, bankAccNo, bankAccName)) {
                         employee.getBankDetails().add(EmployeeBankDetail.builder()
@@ -895,11 +942,66 @@ public class EmployeeService {
 
                         leaveBalanceService.ensureBalancesGenerated(saved, currentYear);
 
+                        // Store reporting persons that have not been uploaded yet.
+                        for (Map.Entry<Integer, String> entry : finalPendingReportingNumbers.entrySet()) {
+                            pendingReportingRepository.save(PendingEmployeeReportingPerson.builder()
+                                    .employee(saved)
+                                    .reportingEmpNo(entry.getValue())
+                                    .approvalLevel(entry.getKey())
+                                    .build());
+                        }
+
+                        // Resolve pending references when this employee is uploaded.
+                        List<PendingEmployeeReportingPerson> waitingEmployees =
+                                pendingReportingRepository.findByReportingEmpNoIgnoreCase(saved.getEmpNo());
+
+                        List<PendingEmployeeReportingPerson> resolvedPending = new ArrayList<>();
+
+                        for (PendingEmployeeReportingPerson pending : waitingEmployees) {
+                            Employee subject = pending.getEmployee();
+
+                            if (subject == null || Objects.equals(subject.getId(), saved.getId())) {
+                                resolvedPending.add(pending);
+                                continue;
+                            }
+
+                            boolean alreadyLinked = subject.getReportingPersons().stream()
+                                    .anyMatch(link -> link.getReportingPerson() != null
+                                            && Objects.equals(
+                                                    link.getReportingPerson().getId(),
+                                                    saved.getId()
+                                            ));
+
+                            boolean levelOccupied = subject.getReportingPersons().stream()
+                                    .anyMatch(link -> link.getApprovalLevel() == pending.getApprovalLevel());
+
+                            if (alreadyLinked) {
+                                resolvedPending.add(pending);
+                            } else if (!levelOccupied) {
+                                subject.getReportingPersons().add(EmployeeReportingPerson.builder()
+                                        .employee(subject)
+                                        .reportingPerson(saved)
+                                        .approvalLevel(pending.getApprovalLevel())
+                                        .build());
+
+                                employeeRepository.save(subject);
+                                resolvedPending.add(pending);
+                            }
+                        }
+
+                        if (!resolvedPending.isEmpty()) {
+                            pendingReportingRepository.deleteAll(resolvedPending);
+                        }
+
                         savedHolder[0] = saved;
                     });
 
                     if (savedHolder[0] != null) {
                         empNoMap.put(savedHolder[0].getEmpNo().toLowerCase().trim(), savedHolder[0]);
+                        reportingEmpNoMap.put(
+                                savedHolder[0].getEmpNo().toLowerCase().trim(),
+                                savedHolder[0]
+                        );
                     }
 
                     success++;
@@ -1008,7 +1110,9 @@ public class EmployeeService {
             sample.createCell(43).setCellValue("00100");
             sample.createCell(44).setCellValue("Sri Lanka");
             sample.createCell(45).setCellValue(50000);
-            sample.createCell(46).setCellValue("EMP-001");
+            sample.createCell(46).setCellValue("");
+            sample.createCell(47).setCellValue("");
+            sample.createCell(48).setCellValue("");
 
             for (int i = 0; i < TEMPLATE_HEADERS.length; i++) sheet.autoSizeColumn(i);
             sheet.createFreezePane(0, 1);
