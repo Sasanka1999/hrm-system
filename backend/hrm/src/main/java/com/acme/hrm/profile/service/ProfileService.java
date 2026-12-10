@@ -283,6 +283,7 @@ public class ProfileService {
                 e.getEmpNo(), // 18
                 e.getFirstName(), // 19
                 e.getLastName(), // 20
+                e.getTitle(), // 21
                 e.getFullName(), // 21
                 e.getEmail(), // 22
                 e.getMobile(), // 23

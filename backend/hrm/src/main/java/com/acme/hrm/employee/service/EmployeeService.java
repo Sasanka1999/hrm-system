@@ -75,10 +75,10 @@ public class EmployeeService {
     private final SalaryStructureService salaryStructureService;
     private final PlatformTransactionManager transactionManager;
 
-    // 🆕 Full Name සහ Resign Date එකතු කළා
+    // Ã°Å¸â€ â€¢ Full Name Ã Â·Æ’Ã Â·â€ž Resign Date Ã Â¶â€˜Ã Â¶Å¡Ã Â¶Â­Ã Â·â€ Ã Â¶Å¡Ã Â·â€¦Ã Â·Â
     private static final String[] TEMPLATE_HEADERS = {
-            "Emp No *", "First Name *", "Last Name *", "Full Name", "Email", "Mobile", "NIC",
-            "Date of Birth (YYYY-MM-DD)", "Date of Joining (YYYY-MM-DD)", "Resign Date (YYYY-MM-DD)", // 🆕 Resign Date
+            "Emp No *", "First Name *", "Last Name *", "Employee Title", "Full Name", "Email", "Mobile", "NIC",
+            "Date of Birth (YYYY-MM-DD)", "Date of Joining (YYYY-MM-DD)", "Resign Date (YYYY-MM-DD)", // Ã°Å¸â€ â€¢ Resign Date
             "Gender (MALE/FEMALE/OTHER)", "Marital Status (SINGLE/MARRIED/DIVORCED/WIDOWED)",
             "Nationality", "Religion", "Race", "Blood Group",
             "Employment Type (FULL_TIME/PART_TIME/CONTRACT)",
@@ -483,7 +483,11 @@ public class EmployeeService {
         employee.setEmpNo(request.empNo());
         employee.setFirstName(request.firstName());
         employee.setLastName(request.lastName());
-        employee.setFullName(request.fullName());
+        employee.setTitle(trimOrNull(request.title()));
+        String fullName = request.fullName() != null && !request.fullName().isBlank()
+                ? request.fullName().trim()
+                : request.firstName().trim() + " " + request.lastName().trim();
+        employee.setFullName(fullName);
         employee.setEmail(request.email());
         employee.setMobile(request.mobile());
         employee.setDateOfBirth(request.dateOfBirth());
@@ -589,7 +593,8 @@ public class EmployeeService {
                 e.getEmpNo(), // 18
                 e.getFirstName(), // 19
                 e.getLastName(), // 20
-                e.getFullName(), // 21
+                e.getTitle(), // 21
+                e.getFullName(), // 22
                 e.getEmail(), // 22
                 e.getMobile(), // 23
                 e.getDateOfBirth(), // 24
@@ -691,6 +696,11 @@ public class EmployeeService {
 
         try (Workbook workbook = new XSSFWorkbook(file.getInputStream())) {
             Sheet sheet = workbook.getSheetAt(0);
+            Row headerRow = sheet.getRow(0);
+            String fourthHeader = headerRow == null ? null : getCellString(headerRow.getCell(3));
+            boolean hasTitleColumn = "Employee Title".equalsIgnoreCase(
+                    fourthHeader == null ? "" : fourthHeader.trim());
+            int columnOffset = hasTitleColumn ? 1 : 0;
             int rowCount = sheet.getPhysicalNumberOfRows();
 
             for (int i = 1; i < rowCount; i++) {
@@ -702,52 +712,53 @@ public class EmployeeService {
                     String empNo = getCellString(row.getCell(0));
                     String firstName = getCellString(row.getCell(1));
                     String lastName = getCellString(row.getCell(2));
-                    String fullName = getCellString(row.getCell(3)); // 🆕 Full Name
-                    String email = getCellString(row.getCell(4));
-                    String mobile = getCellString(row.getCell(5));
-                    String nic = getCellString(row.getCell(6));
-                    String dobStr = getCellString(row.getCell(7));
-                    String dojStr = getCellString(row.getCell(8));
-                    String resignDateStr = getCellString(row.getCell(9)); // 🆕 Resign Date
-                    String genderStr = getCellString(row.getCell(10));
-                    String maritalStr = getCellString(row.getCell(11));
-                    String nationality = getCellString(row.getCell(12));
-                    String religion = getCellString(row.getCell(13));
-                    String race = getCellString(row.getCell(14));
-                    String bloodGroup = getCellString(row.getCell(15));
-                    String empType = getCellString(row.getCell(16));
-                    String addr1 = getCellString(row.getCell(17));
-                    String addr2 = getCellString(row.getCell(18));
-                    String city = getCellString(row.getCell(19));
-                    String epfNo = getCellString(row.getCell(20));
-                    String etfNo = getCellString(row.getCell(21));
-                    String branchName = getCellString(row.getCell(22));
-                    String deptName = getCellString(row.getCell(23));
-                    String desigName = getCellString(row.getCell(24));
-                    String gradeName = getCellString(row.getCell(25));
-                    String shiftCode = getCellString(row.getCell(26));
-                    String expYearsStr = getCellString(row.getCell(27));
-                    String eduLevel = getCellString(row.getCell(28));
-                    String passportNo = getCellString(row.getCell(29));
-                    String passExpStr = getCellString(row.getCell(30));
-                    String licNo = getCellString(row.getCell(31));
-                    String licCat = getCellString(row.getCell(32));
-                    String bankName = getCellString(row.getCell(33));
-                    String bankBranch = getCellString(row.getCell(34));
-                    String bankAccNo = getCellString(row.getCell(35));
-                    String bankAccName = getCellString(row.getCell(36));
-                    String ecName = getCellString(row.getCell(37));
-                    String ecRel = getCellString(row.getCell(38));
-                    String ecPhone = getCellString(row.getCell(39));
-                    String ecAddr = getCellString(row.getCell(40));
-                    String district = getCellString(row.getCell(41));
-                    String province = getCellString(row.getCell(42));
-                    String postalCode = getCellString(row.getCell(43));
-                    String countryStr = getCellString(row.getCell(44));
-                    BigDecimal basicSalary = getCellBigDecimal(row.getCell(45));
-                    String reportingEmpNo1 = getCellString(row.getCell(46));
-                    String reportingEmpNo2 = getCellString(row.getCell(47));
-                    String reportingEmpNo3 = getCellString(row.getCell(48));
+                    String title = hasTitleColumn ? getCellString(row.getCell(3)) : null;
+                    String fullName = getCellString(row.getCell(3 + columnOffset)); // Ã°Å¸â€ â€¢ Full Name
+                    String email = getCellString(row.getCell(4 + columnOffset));
+                    String mobile = getCellString(row.getCell(5 + columnOffset));
+                    String nic = getCellString(row.getCell(6 + columnOffset));
+                    String dobStr = getCellString(row.getCell(7 + columnOffset));
+                    String dojStr = getCellString(row.getCell(8 + columnOffset));
+                    String resignDateStr = getCellString(row.getCell(9 + columnOffset)); // Ã°Å¸â€ â€¢ Resign Date
+                    String genderStr = getCellString(row.getCell(10 + columnOffset));
+                    String maritalStr = getCellString(row.getCell(11 + columnOffset));
+                    String nationality = getCellString(row.getCell(12 + columnOffset));
+                    String religion = getCellString(row.getCell(13 + columnOffset));
+                    String race = getCellString(row.getCell(14 + columnOffset));
+                    String bloodGroup = getCellString(row.getCell(15 + columnOffset));
+                    String empType = getCellString(row.getCell(16 + columnOffset));
+                    String addr1 = getCellString(row.getCell(17 + columnOffset));
+                    String addr2 = getCellString(row.getCell(18 + columnOffset));
+                    String city = getCellString(row.getCell(19 + columnOffset));
+                    String epfNo = getCellString(row.getCell(20 + columnOffset));
+                    String etfNo = getCellString(row.getCell(21 + columnOffset));
+                    String branchName = getCellString(row.getCell(22 + columnOffset));
+                    String deptName = getCellString(row.getCell(23 + columnOffset));
+                    String desigName = getCellString(row.getCell(24 + columnOffset));
+                    String gradeName = getCellString(row.getCell(25 + columnOffset));
+                    String shiftCode = getCellString(row.getCell(26 + columnOffset));
+                    String expYearsStr = getCellString(row.getCell(27 + columnOffset));
+                    String eduLevel = getCellString(row.getCell(28 + columnOffset));
+                    String passportNo = getCellString(row.getCell(29 + columnOffset));
+                    String passExpStr = getCellString(row.getCell(30 + columnOffset));
+                    String licNo = getCellString(row.getCell(31 + columnOffset));
+                    String licCat = getCellString(row.getCell(32 + columnOffset));
+                    String bankName = getCellString(row.getCell(33 + columnOffset));
+                    String bankBranch = getCellString(row.getCell(34 + columnOffset));
+                    String bankAccNo = getCellString(row.getCell(35 + columnOffset));
+                    String bankAccName = getCellString(row.getCell(36 + columnOffset));
+                    String ecName = getCellString(row.getCell(37 + columnOffset));
+                    String ecRel = getCellString(row.getCell(38 + columnOffset));
+                    String ecPhone = getCellString(row.getCell(39 + columnOffset));
+                    String ecAddr = getCellString(row.getCell(40 + columnOffset));
+                    String district = getCellString(row.getCell(41 + columnOffset));
+                    String province = getCellString(row.getCell(42 + columnOffset));
+                    String postalCode = getCellString(row.getCell(43 + columnOffset));
+                    String countryStr = getCellString(row.getCell(44 + columnOffset));
+                    BigDecimal basicSalary = getCellBigDecimal(row.getCell(45 + columnOffset));
+                    String reportingEmpNo1 = getCellString(row.getCell(46 + columnOffset));
+                    String reportingEmpNo2 = getCellString(row.getCell(47 + columnOffset));
+                    String reportingEmpNo3 = getCellString(row.getCell(48 + columnOffset));
 
                     if (empNo == null || empNo.isBlank() || firstName == null || firstName.isBlank() || lastName == null || lastName.isBlank()) {
                         throw new RuntimeException("Emp No, First Name, and Last Name are required.");
@@ -833,7 +844,8 @@ public class EmployeeService {
                     employee.setEmpNo(empNo.trim());
                     employee.setFirstName(firstName.trim());
                     employee.setLastName(lastName.trim());
-                    // 🆕 Full Name එක නැත්නම් හදාගන්න
+                    employee.setTitle(trimOrNull(title));
+                    // Ã°Å¸â€ â€¢ Full Name Ã Â¶â€˜Ã Â¶Å¡ Ã Â¶Â±Ã Â·ÂÃ Â¶Â­Ã Â·Å Ã Â¶Â±Ã Â¶Â¸Ã Â·Å  Ã Â·â€žÃ Â¶Â¯Ã Â·ÂÃ Â¶Å“Ã Â¶Â±Ã Â·Å Ã Â¶Â±
                     employee.setFullName(fullName != null && !fullName.isBlank() ? fullName.trim() : (firstName.trim() + " " + lastName.trim()));
 
                     employee.setEmail(trimOrNull(email));
@@ -869,7 +881,7 @@ public class EmployeeService {
                     employee.setDrivingLicenseNo(trimOrNull(licNo));
                     employee.setDrivingLicenseCategory(trimOrNull(licCat));
 
-                    // 🆕 Resign Date එක තියෙනවා නම් Resigned කරන්න
+                    // Ã°Å¸â€ â€¢ Resign Date Ã Â¶â€˜Ã Â¶Å¡ Ã Â¶Â­Ã Â·â€™Ã Â¶ÂºÃ Â·â„¢Ã Â¶Â±Ã Â·â‚¬Ã Â·Â Ã Â¶Â±Ã Â¶Â¸Ã Â·Å  Resigned Ã Â¶Å¡Ã Â¶Â»Ã Â¶Â±Ã Â·Å Ã Â¶Â±
                     LocalDate resignDate = parseDate(resignDateStr);
                     if (resignDate != null) {
                         EmploymentStatus resignedStatus = employmentStatusRepository.findByName("Resigned").orElse(null);
@@ -925,7 +937,7 @@ public class EmployeeService {
                         if (finalEmail != null && !finalEmail.isBlank() && employeeRole != null) {
                             if (!userRepository.existsByUsername(finalEmpNo)) {
                                 if (userRepository.existsByEmail(finalEmail)) {
-                                    userWarning[0] = "Email " + finalEmail + " already exists — user account not created for " + finalEmpNo;
+            userWarning[0] = "Email " + finalEmail + " already exists - user account not created for " + finalEmpNo;
                                 } else {
                                     User user = User.builder()
                                             .company(company).employeeId(saved.getId()).username(finalEmpNo)
@@ -1067,52 +1079,53 @@ public class EmployeeService {
             sample.createCell(0).setCellValue("EMP-100");
             sample.createCell(1).setCellValue("John");
             sample.createCell(2).setCellValue("Doe");
-            sample.createCell(3).setCellValue("John Doe"); // 🆕 Full Name
-            sample.createCell(4).setCellValue("john.doe@example.com");
-            sample.createCell(5).setCellValue("0771234567");
-            sample.createCell(6).setCellValue("199012345678");
-            sample.createCell(7).setCellValue("1990-01-01");
-            sample.createCell(8).setCellValue("2023-01-15");
-            sample.createCell(9).setCellValue(""); // 🆕 Resign Date (optional)
-            sample.createCell(10).setCellValue("MALE");
-            sample.createCell(11).setCellValue("MARRIED");
-            sample.createCell(12).setCellValue("Sri Lankan");
-            sample.createCell(13).setCellValue("Buddhist");
-            sample.createCell(14).setCellValue("Sinhalese");
-            sample.createCell(15).setCellValue("O+");
-            sample.createCell(16).setCellValue("FULL_TIME");
-            sample.createCell(17).setCellValue("No. 12, Galle Road");
-            sample.createCell(18).setCellValue("Apt 4B");
-            sample.createCell(19).setCellValue("Colombo");
-            sample.createCell(20).setCellValue("EPF-12345");
-            sample.createCell(21).setCellValue("ETF-67890");
-            sample.createCell(22).setCellValue("Colombo Branch");
-            sample.createCell(23).setCellValue("IT");
-            sample.createCell(24).setCellValue("Software Engineer");
-            sample.createCell(25).setCellValue("Grade 2");
-            sample.createCell(26).setCellValue("SFT_DEFAULT");
-            sample.createCell(27).setCellValue(3);
-            sample.createCell(28).setCellValue("B.Sc. Computer Science");
-            sample.createCell(29).setCellValue("N1234567");
-            sample.createCell(30).setCellValue("2030-12-31");
-            sample.createCell(31).setCellValue("B1234567");
-            sample.createCell(32).setCellValue("B");
-            sample.createCell(33).setCellValue("Commercial Bank");
-            sample.createCell(34).setCellValue("Colombo Main");
-            sample.createCell(35).setCellValue("001234567890");
-            sample.createCell(36).setCellValue("John Doe");
-            sample.createCell(37).setCellValue("Jane Doe");
-            sample.createCell(38).setCellValue("Spouse");
-            sample.createCell(39).setCellValue("0779876543");
-            sample.createCell(40).setCellValue("No. 5, Kandy Road, Colombo");
-            sample.createCell(41).setCellValue("Colombo");
-            sample.createCell(42).setCellValue("Western");
-            sample.createCell(43).setCellValue("00100");
-            sample.createCell(44).setCellValue("Sri Lanka");
-            sample.createCell(45).setCellValue(50000);
-            sample.createCell(46).setCellValue("");
+            sample.createCell(3).setCellValue("Mr");
+            sample.createCell(4).setCellValue("John Doe"); // Ã°Å¸â€ â€¢ Full Name
+            sample.createCell(5).setCellValue("john.doe@example.com");
+            sample.createCell(6).setCellValue("0771234567");
+            sample.createCell(7).setCellValue("199012345678");
+            sample.createCell(8).setCellValue("1990-01-01");
+            sample.createCell(9).setCellValue("2023-01-15");
+            sample.createCell(10).setCellValue(""); // Ã°Å¸â€ â€¢ Resign Date (optional)
+            sample.createCell(11).setCellValue("MALE");
+            sample.createCell(12).setCellValue("MARRIED");
+            sample.createCell(13).setCellValue("Sri Lankan");
+            sample.createCell(14).setCellValue("Buddhist");
+            sample.createCell(15).setCellValue("Sinhalese");
+            sample.createCell(16).setCellValue("O+");
+            sample.createCell(17).setCellValue("FULL_TIME");
+            sample.createCell(18).setCellValue("No. 12, Galle Road");
+            sample.createCell(19).setCellValue("Apt 4B");
+            sample.createCell(20).setCellValue("Colombo");
+            sample.createCell(21).setCellValue("EPF-12345");
+            sample.createCell(22).setCellValue("ETF-67890");
+            sample.createCell(23).setCellValue("Colombo Branch");
+            sample.createCell(24).setCellValue("IT");
+            sample.createCell(25).setCellValue("Software Engineer");
+            sample.createCell(26).setCellValue("Grade 2");
+            sample.createCell(27).setCellValue("SFT_DEFAULT");
+            sample.createCell(28).setCellValue(3);
+            sample.createCell(29).setCellValue("B.Sc. Computer Science");
+            sample.createCell(30).setCellValue("N1234567");
+            sample.createCell(31).setCellValue("2030-12-31");
+            sample.createCell(32).setCellValue("B1234567");
+            sample.createCell(33).setCellValue("B");
+            sample.createCell(34).setCellValue("Commercial Bank");
+            sample.createCell(35).setCellValue("Colombo Main");
+            sample.createCell(36).setCellValue("001234567890");
+            sample.createCell(37).setCellValue("John Doe");
+            sample.createCell(38).setCellValue("Jane Doe");
+            sample.createCell(39).setCellValue("Spouse");
+            sample.createCell(40).setCellValue("0779876543");
+            sample.createCell(41).setCellValue("No. 5, Kandy Road, Colombo");
+            sample.createCell(42).setCellValue("Colombo");
+            sample.createCell(43).setCellValue("Western");
+            sample.createCell(44).setCellValue("00100");
+            sample.createCell(45).setCellValue("Sri Lanka");
+            sample.createCell(46).setCellValue(50000);
             sample.createCell(47).setCellValue("");
             sample.createCell(48).setCellValue("");
+            sample.createCell(49).setCellValue("");
 
             for (int i = 0; i < TEMPLATE_HEADERS.length; i++) sheet.autoSizeColumn(i);
             sheet.createFreezePane(0, 1);

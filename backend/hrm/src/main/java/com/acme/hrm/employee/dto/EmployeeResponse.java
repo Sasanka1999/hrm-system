@@ -22,7 +22,8 @@ public record EmployeeResponse(
         String empNo, // 18
         String firstName, // 19
         String lastName, // 20
-        String fullName, // 21
+        String title, // 21
+        String fullName, // 22
         String email, // 22
         String mobile, // 23
         LocalDate dateOfBirth, // 24

@@ -31,6 +31,7 @@ public record EmployeeRequest(
         @NotBlank(message = "Employee Number is required") String empNo,
         @NotBlank(message = "First Name is required") String firstName,
         @NotBlank(message = "Last Name is required") String lastName,
+        String title,
         String fullName,
 
         String email,

@@ -219,7 +219,7 @@ export default function BulkUploadModal({ companies, onClose, onSuccess }: Props
                   <p className="font-semibold">How to upload:</p>
                   <ol className="list-decimal list-inside space-y-0.5 ml-1">
                     <li>Download the Excel template below.</li>
-                    <li>Fill in employee data (44 columns).</li>
+                    <li>Fill in employee data (50 columns).</li>
                     <li>
                       Do <strong>not</strong> change column headers or their order.
                     </li>

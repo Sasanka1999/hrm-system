@@ -1,0 +1,2 @@
+﻿ALTER TABLE employees
+    ADD COLUMN title VARCHAR(20) NULL;

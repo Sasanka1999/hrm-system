@@ -75,6 +75,9 @@ public class Employee extends BaseEntity {
     @Column(name = "last_name", nullable = false, length = 80)
     private String lastName;
 
+    @Column(name = "title", length = 20)
+    private String title;
+
     @Column(name = "full_name", length = 200)
     private String fullName;
 

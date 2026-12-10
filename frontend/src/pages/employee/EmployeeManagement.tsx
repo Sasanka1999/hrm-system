@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import axiosClient from '../../api/axiosClient';
 import DataTable, { type Column } from '../../components/DataTable';
 import DocumentsModal from '../../components/DocumentsModal';
@@ -53,7 +53,7 @@ interface Employee {
   previousEmployments: PreviousEmployment[];
   skills: Skill[];
   languages: Language[];
-  empNo: string; firstName: string; lastName: string; fullName: string | null;
+  empNo: string; firstName: string; lastName: string; title: string | null; fullName: string | null;
   email: string; mobile: string;
   dateOfBirth: string; dateOfJoining: string;
   employmentType: string;
@@ -130,6 +130,7 @@ export default function EmployeeManagement() {
   
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [title, setTitle] = useState('');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [mobile, setMobile] = useState('');
@@ -175,7 +176,7 @@ export default function EmployeeManagement() {
   const [maxMonthlyLimit, setMaxMonthlyLimit] = useState(0);
   const [vehicleType, setVehicleType] = useState('PERSONAL'); 
   const [vehicleNo, setVehicleNo] = useState('');
-  // ðŸ†• Liters States
+  // Ã°Å¸â€ â€¢ Liters States
   const [fuelQuotaLiters, setFuelQuotaLiters] = useState(0);
   const [kmPerLiter, setKmPerLiter] = useState(0);
 
@@ -262,7 +263,9 @@ export default function EmployeeManagement() {
         probationExtended,
         reportingPersonIds: reportingPersonIds.filter(id => id !== '').map(Number),
         bankDetails, emergencyContacts, previousEmployments, skills, languages,
-        empNo, firstName, lastName, fullName, email, mobile,
+        empNo, firstName, lastName, title: title || null,
+        fullName: fullName.trim() || (firstName.trim() + " " + lastName.trim()),
+        email, mobile,
         dateOfBirth: dateOfBirth || null, dateOfJoining: dateOfJoining || null,
         employmentType, photoUrl: photoUrl || null, nic, epfNo, etfNo,
         addressLine1: addressLine1 || null, addressLine2: addressLine2 || null, city: city || null,
@@ -345,7 +348,7 @@ export default function EmployeeManagement() {
     
     setEmpNo(emp.empNo);
 
-    setFirstName(emp.firstName); setLastName(emp.lastName); setFullName(emp.fullName || '');
+    setFirstName(emp.firstName); setLastName(emp.lastName); setTitle(emp.title || ''); setFullName(emp.fullName || '');
     setEmail(emp.email || ''); setMobile(emp.mobile || ''); setDateOfBirth(emp.dateOfBirth || ''); setDateOfJoining(emp.dateOfJoining || '');
     setEmploymentType(emp.employmentType || 'FULL_TIME'); setPhotoUrl(emp.photoUrl || ''); setNic(emp.nic || '');
     setEpfNo(emp.epfNo || ''); setEtfNo(emp.etfNo || ''); setAddressLine1(emp.addressLine1 || ''); setAddressLine2(emp.addressLine2 || ''); setCity(emp.city || '');
@@ -383,7 +386,7 @@ export default function EmployeeManagement() {
     
     setEmpNo('');
     
-    setFirstName(''); setLastName(''); setFullName(''); setEmail(''); setMobile('');
+    setFirstName(''); setLastName(''); setTitle(''); setFullName(''); setEmail(''); setMobile('');
     setDateOfBirth(''); setDateOfJoining(''); setEmploymentType('FULL_TIME'); setPhotoUrl(''); setNic(''); setEpfNo(''); setEtfNo('');
     setAddressLine1(''); setAddressLine2(''); setCity(''); setGender(''); setMaritalStatus(''); setNationality('Sri Lankan');
     setReligion(''); setRace(''); setBloodGroup(''); setHighestEducationLevel(''); setPassportNo(''); setPassportExpiry('');
@@ -608,7 +611,7 @@ export default function EmployeeManagement() {
         </div>
       )}
 
-      {/* ðŸš€ ENTERPRISE PROFILE MODAL ðŸš€ */}
+      {/* Ã°Å¸Å¡â‚¬ ENTERPRISE PROFILE MODAL Ã°Å¸Å¡â‚¬ */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 sm:p-6 overflow-hidden animate-in fade-in duration-200">
           <div className="flex flex-col w-full max-w-[1300px] h-[90vh] bg-[#f1f5f9] rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 border border-white/20">
@@ -678,7 +681,7 @@ export default function EmployeeManagement() {
               {/* Right Content Area */}
               <div className="flex-1 bg-transparent overflow-y-auto custom-scrollbar pr-2 space-y-6">
                 
-                {/* --- ORGANIZATION (à¶´à·…à·€à·™à¶±à·’à¶ºà¶§ à¶‘à¶±à·Šà¶±à·š à¶¸à·šà¶š) --- */}
+                {/* --- ORGANIZATION (Ã Â¶Â´Ã Â·â€¦Ã Â·â‚¬Ã Â·â„¢Ã Â¶Â±Ã Â·â€™Ã Â¶ÂºÃ Â¶Â§ Ã Â¶â€˜Ã Â¶Â±Ã Â·Å Ã Â¶Â±Ã Â·Å¡ Ã Â¶Â¸Ã Â·Å¡Ã Â¶Å¡) --- */}
                 {activeSection === 'organization' && (
                   <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
                     <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
@@ -731,6 +734,7 @@ export default function EmployeeManagement() {
                     <div className="p-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                       <div><label className={labelClass}>First Name *</label><input type="text" required value={firstName} onChange={e => setFirstName(e.target.value)} className={inputClass} /></div>
                       <div><label className={labelClass}>Last Name *</label><input type="text" required value={lastName} onChange={e => setLastName(e.target.value)} className={inputClass} /></div>
+                      <div><label className={labelClass}>Employee Title</label><select value={title} onChange={e => setTitle(e.target.value)} className={inputClass}><option value="">Select Title</option><option value="Mr">Mr</option><option value="Mrs">Mrs</option><option value="Ms">Ms</option><option value="Dr">Dr</option></select></div>
                       <div><label className={labelClass}>Full Name</label><input type="text" value={fullName} onChange={e => setFullName(e.target.value)} className={inputClass} /></div>
                       <div><label className={labelClass}>Email Address</label><input type="email" value={email} onChange={e => setEmail(e.target.value)} className={inputClass} /></div>
                       <div><label className={labelClass}>Mobile Number</label><input type="text" value={mobile} onChange={e => setMobile(e.target.value)} className={inputClass} /></div>
