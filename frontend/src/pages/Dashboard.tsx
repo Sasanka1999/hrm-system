@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import axiosClient from '../api/axiosClient';
 import {
   Users, UserCheck, Calendar, ClipboardList, Cake, Award, FileWarning, ChevronRight, Building2, DollarSign, FileText, Clock, ArrowRight, CheckCircle2, AlertCircle
@@ -54,14 +54,14 @@ export default function Dashboard() {
     <div className="flex flex-col items-center justify-center h-96 bg-white rounded-2xl border border-slate-200 m-4 shadow-sm">
       <AlertCircle className="h-12 w-12 text-red-500 mb-3" />
       <p className="text-red-600 font-bold text-lg mb-1">Failed to load dashboard.</p>
-      <p className="text-sm text-slate-500">Please check the browser console (F12) for details.</p>
+      <p className="text-sm text-slate-500">Please check your internet connection and try again.</p>
     </div>
   );
 
   return (
     <div className="max-w-[1400px] mx-auto space-y-6">
 
-      {/* 🚀 PREMIUM HEADER BANNER (MiHCM Style) 🚀 */}
+      {/* ðŸš€ PREMIUM HEADER BANNER (MiHCM Style) ðŸš€ */}
       <div className="relative bg-[#0c1c36] rounded-3xl shadow-2xl p-8 sm:p-10 text-white flex flex-col md:flex-row justify-between items-start md:items-center gap-6 overflow-hidden">
         {/* Network/Grid Background Pattern */}
         <div className="absolute inset-0 opacity-20 pointer-events-none">
@@ -156,7 +156,7 @@ export default function Dashboard() {
                   <p className="text-sm text-slate-400 font-medium italic">No birthdays this week.</p>
                 </div>
               ) : (
-                <div className="space-y-5">
+                <div className="space-y-5 max-h-80 overflow-y-auto pr-2">
                   {data.birthdays.map((b, i) => (
                     <div key={i} className="flex items-center justify-between group">
                       <div className="flex items-center gap-3">
@@ -191,7 +191,7 @@ export default function Dashboard() {
                   <p className="text-sm text-slate-400 font-medium italic">No anniversaries this week.</p>
                 </div>
               ) : (
-                <div className="space-y-5">
+                <div className="space-y-5 max-h-80 overflow-y-auto pr-2">
                   {data.anniversaries.map((a, i) => (
                     <div key={i} className="flex items-center justify-between group">
                       <div className="flex items-center gap-3">
@@ -228,7 +228,7 @@ export default function Dashboard() {
             {data.pendingApprovals.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-center py-12">
                 <CheckCircle2 className="h-12 w-12 text-emerald-400 mb-3" />
-                <p className="text-base font-bold text-slate-700">You're all caught up! 🎉</p>
+                <p className="text-base font-bold text-slate-700">You're all caught up! ðŸŽ‰</p>
                 <p className="text-sm text-slate-500 mt-1">No pending approvals at the moment.</p>
               </div>
             ) : (

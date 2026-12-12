@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+﻿import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { type ReactNode } from 'react';
 
 import Login from './pages/Login';
@@ -47,21 +47,22 @@ import ProbationApprovals from './pages/employee/ProbationApprovals';
 import FleetManagement from './pages/fleet/FleetManagement';
 import FleetReports from './pages/fleet/FleetReports';
 import { ConfirmProvider } from './contexts/ConfirmContext';
+import GlobalNetworkNotice from './components/GlobalNetworkNotice';
 
 import PayrollRuns from './pages/payroll/PayrollRuns';
 import DailyWagePayroll from './pages/payroll/DailyWagePayroll';
 import DailyWageSettings from './pages/payroll/DailyWageSettings';
 
-// 🆕 ආරක්ෂිත Route එක (ලොග් වෙලා නැත්නම් Login එකට යවනවා)
+// ðŸ†• à¶†à¶»à¶šà·Šà·‚à·’à¶­ Route à¶‘à¶š (à¶½à·œà¶œà·Š à·€à·™à¶½à· à¶±à·à¶­à·Šà¶±à¶¸à·Š Login à¶‘à¶šà¶§ à¶ºà·€à¶±à·€à·)
 const ProtectedRoute = ({ requiredPermission, children }: { requiredPermission?: string, children: ReactNode }) => {
   const token = localStorage.getItem('token');
   const user = JSON.parse(localStorage.getItem('user') || '{}');
   const permissions = JSON.parse(localStorage.getItem('permissions') || '{}');
 
-  // 1. ලොග් වෙලා නැත්නම් කෙලින්ම Login එකට යවන්න
+  // 1. à¶½à·œà¶œà·Š à·€à·™à¶½à· à¶±à·à¶­à·Šà¶±à¶¸à·Š à¶šà·™à¶½à·’à¶±à·Šà¶¸ Login à¶‘à¶šà¶§ à¶ºà·€à¶±à·Šà¶±
   if (!token) return <Navigate to="/" replace />;
 
-  // 2. Permission එකක් අවශ්‍ය නම් ඒක පරීක්ෂා කරන්න
+  // 2. Permission à¶‘à¶šà¶šà·Š à¶…à·€à·à·Šâ€à¶º à¶±à¶¸à·Š à¶’à¶š à¶´à¶»à·“à¶šà·Šà·‚à· à¶šà¶»à¶±à·Šà¶±
   if (requiredPermission) {
     const isSuperAdmin = user.roles?.includes('SUPER_ADMIN');
     const isAdmin = user.roles?.includes('ADMIN');
@@ -86,6 +87,7 @@ function App() {
   return (
     <ConfirmProvider>
       <Router>
+        <GlobalNetworkNotice />
         <Routes>
           {/* ================= PUBLIC ROUTES ================= */}
           <Route path="/" element={<Login />} />
@@ -107,7 +109,7 @@ function App() {
 
           {/* ================= DESKTOP PROTECTED ROUTES ================= */}
           <Route element={<MainLayout />}>
-            {/* 🆕 Dashboard එකට යන්න Login වෙලා ඉන්න ඕනේ */}
+            {/* ðŸ†• Dashboard à¶‘à¶šà¶§ à¶ºà¶±à·Šà¶± Login à·€à·™à¶½à· à¶‰à¶±à·Šà¶± à¶•à¶±à·š */}
             <Route path="/dashboard" element={<ProtectedRoute requiredPermission="DASHBOARD"><Dashboard /></ProtectedRoute>} />
             
             <Route path="/calendar" element={<ProtectedRoute requiredPermission="CALENDAR"><CalendarPage /></ProtectedRoute>} />
@@ -141,7 +143,7 @@ function App() {
             <Route path="/attendance/team" element={<ProtectedRoute requiredPermission="SUPERVISOR_ATTENDANCE"><SupervisorAttendance /></ProtectedRoute>} />
             <Route path="/attendance/devices" element={<ProtectedRoute requiredPermission="HR_ATTENDANCE_REPORT"><DeviceManagement /></ProtectedRoute>} />
             
-            {/* 🆕 Device Details Route */}
+            {/* ðŸ†• Device Details Route */}
             <Route path="/devices/:id" element={<ProtectedRoute requiredPermission="HR_ATTENDANCE_REPORT"><DeviceDetails /></ProtectedRoute>} />
             
             <Route path="/m/attendance" element={<MobileAttendance />} /> 
@@ -180,3 +182,4 @@ function App() {
 }
 
 export default App;
+
