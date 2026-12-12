@@ -156,7 +156,7 @@ export default function Dashboard() {
                   <p className="text-sm text-slate-400 font-medium italic">No birthdays this week.</p>
                 </div>
               ) : (
-                <div className="space-y-5 max-h-44 overflow-y-auto pr-2">
+                <div className="space-y-5 max-h-40 overflow-y-auto pr-2">
                   {data.birthdays.map((b, i) => (
                     <div key={i} className="flex items-center justify-between group">
                       <div className="flex items-center gap-3">
@@ -191,7 +191,7 @@ export default function Dashboard() {
                   <p className="text-sm text-slate-400 font-medium italic">No anniversaries this week.</p>
                 </div>
               ) : (
-                <div className="space-y-5 max-h-44 overflow-y-auto pr-2">
+                <div className="space-y-5 max-h-40 overflow-y-auto pr-2">
                   {data.anniversaries.map((a, i) => (
                     <div key={i} className="flex items-center justify-between group">
                       <div className="flex items-center gap-3">
@@ -232,8 +232,8 @@ export default function Dashboard() {
                 <p className="text-sm text-slate-500 mt-1">No pending approvals at the moment.</p>
               </div>
             ) : (
-              <div className="space-y-3">
-                {data.pendingApprovals.slice(0, 5).map((p, i) => (
+              <div className="space-y-3 max-h-40 overflow-y-auto pr-2">
+                {data.pendingApprovals.map((p, i) => (
                   <div key={i} className="flex flex-col bg-slate-50 border border-slate-100 rounded-xl p-4 hover:bg-white hover:shadow-md transition-all cursor-default">
                     <div className="flex items-center justify-between mb-2">
                       <span className={`text-[10px] font-extrabold px-2.5 py-1 rounded-md uppercase tracking-wide border ${p.type === 'LEAVE' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-blue-50 text-blue-700 border-blue-200'}`}>
@@ -272,7 +272,7 @@ export default function Dashboard() {
                   <p className="text-sm text-slate-400 font-medium italic">No documents expiring in 30 days.</p>
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-4 max-h-40 overflow-y-auto pr-2">
                   {data.expiringDocuments.map((doc, i) => (
                     <div key={i} className="flex justify-between items-center border-b border-slate-100 pb-4 last:border-0 last:pb-0 group">
                       <div>
@@ -324,4 +324,6 @@ function KpiCard({ title, value, icon, color, link }: { title: string; value: nu
 
   return link ? <Link to={link}>{content}</Link> : content;
 }
+
+
 
