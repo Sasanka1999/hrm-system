@@ -156,7 +156,7 @@ export default function Dashboard() {
                   <p className="text-sm text-slate-400 font-medium italic">No birthdays this week.</p>
                 </div>
               ) : (
-                <div className="space-y-5 max-h-80 overflow-y-auto pr-2">
+                <div className="space-y-5 max-h-44 overflow-y-auto pr-2">
                   {data.birthdays.map((b, i) => (
                     <div key={i} className="flex items-center justify-between group">
                       <div className="flex items-center gap-3">
@@ -191,7 +191,7 @@ export default function Dashboard() {
                   <p className="text-sm text-slate-400 font-medium italic">No anniversaries this week.</p>
                 </div>
               ) : (
-                <div className="space-y-5 max-h-80 overflow-y-auto pr-2">
+                <div className="space-y-5 max-h-44 overflow-y-auto pr-2">
                   {data.anniversaries.map((a, i) => (
                     <div key={i} className="flex items-center justify-between group">
                       <div className="flex items-center gap-3">
@@ -324,3 +324,4 @@ function KpiCard({ title, value, icon, color, link }: { title: string; value: nu
 
   return link ? <Link to={link}>{content}</Link> : content;
 }
+
