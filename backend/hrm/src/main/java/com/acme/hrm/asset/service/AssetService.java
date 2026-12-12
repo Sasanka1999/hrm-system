@@ -9,6 +9,7 @@ import com.acme.hrm.asset.repository.AssetCategoryRepository;
 import com.acme.hrm.asset.repository.AssetRepository;
 import com.acme.hrm.employee.domain.Employee;
 import com.acme.hrm.employee.repository.EmployeeRepository;
+import com.acme.hrm.organization.domain.Company;
 import com.acme.hrm.organization.dto.CompanyResponse;
 import com.acme.hrm.organization.repository.CompanyRepository;
 import com.acme.hrm.organization.service.CompanyService;
@@ -25,6 +26,7 @@ import java.io.InputStream;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -90,11 +92,31 @@ public class AssetService {
     }
 
     @Transactional(readOnly = true)
+    public List<AssetEmployeeOptionDto> getAssetEmployees() {
+        Set<Long> allowedCompanyIds = getAllowedCompanyIds();
+
+        return employeeRepo.findAll().stream()
+                .filter(e -> !e.isDeleted())
+                .filter(e -> e.getCompany() != null)
+                .filter(e -> allowedCompanyIds == null
+                        || allowedCompanyIds.contains(e.getCompany().getId()))
+                .map(e -> new AssetEmployeeOptionDto(
+                        e.getId(),
+                        e.getFirstName(),
+                        e.getLastName(),
+                        e.getEmpNo(),
+                        e.getCompany().getId(),
+                        e.getBranch() != null ? e.getBranch().getId() : null,
+                        e.getDepartment() != null ? e.getDepartment().getId() : null
+                ))
+                .toList();
+    }
+    @Transactional(readOnly = true)
     public List<AssetResponse> getAllAssets() {
         Set<Long> allowedCompanyIds = getAllowedCompanyIds();
         return assetRepo.findAll().stream()
                 .filter(a -> !a.isDeleted())
-                .filter(a -> a.isGroupAsset() || allowedCompanyIds == null || allowedCompanyIds.contains(a.getCompany().getId()))
+                .filter(a -> allowedCompanyIds == null || allowedCompanyIds.contains(a.getCompany().getId()))
                 .map(this::mapAsset)
                 .collect(Collectors.toList());
     }
@@ -102,6 +124,9 @@ public class AssetService {
     @Transactional
     public void deleteAsset(Long id) {
         Asset asset = assetRepo.findById(id).orElseThrow(() -> new RuntimeException("Asset not found"));
+        if (assignmentRepo.countByAssetIdAndStatusAndDeletedFalse(id, "ACTIVE") > 0) {
+            throw new RuntimeException("Cannot delete an asset with active employee assignments.");
+        }
         asset.setDeleted(true);
         assetRepo.save(asset);
     }
@@ -256,62 +281,249 @@ public class AssetService {
     // ==================== ASSIGNMENTS ====================
     @Transactional
     public AssetAssignmentResponse assignAsset(AssetAssignmentRequest req) {
-        Asset asset = assetRepo.findById(req.assetId()).orElseThrow(() -> new RuntimeException("Asset not found"));
+        Asset asset = assetRepo.findById(req.assetId())
+                .orElseThrow(() -> new RuntimeException("Asset not found"));
+
+        assertAssetAccess(asset);
+
         int qty = req.quantityTaken() != null ? req.quantityTaken() : 1;
+        if (qty <= 0) throw new RuntimeException("Quantity must be greater than zero.");
+
+        if (!asset.isGroupAsset() && qty != 1) {
+            throw new RuntimeException("Individual assets can only be assigned one at a time.");
+        }
 
         if (asset.getAvailableQuantity() < qty) {
             throw new RuntimeException("Not enough stock available. Only " + asset.getAvailableQuantity() + " left.");
         }
 
-        Employee emp = employeeRepo.findById(req.employeeId()).orElseThrow(() -> new RuntimeException("Employee not found"));
+        Employee emp = employeeRepo.findById(req.employeeId())
+                .orElseThrow(() -> new RuntimeException("Employee not found"));
+
+        assertEmployeeAccess(emp);
+        validateAssignmentCompany(asset, emp);
+
+        if (!asset.isGroupAsset() &&
+                !assignmentRepo.findByAssetIdAndStatusAndDeletedFalse(asset.getId(), "ACTIVE").isEmpty()) {
+            throw new RuntimeException("This individual asset is already assigned.");
+        }
 
         AssetAssignment assignment = new AssetAssignment();
         assignment.setAsset(asset);
         assignment.setEmployee(emp);
-        assignment.setAssignedDate(req.assignedDate());
+        assignment.setAssignedDate(req.assignedDate() != null ? req.assignedDate() : LocalDate.now());
         assignment.setStatus("ACTIVE");
         assignment.setQuantityTaken(qty);
         assignment.setNotes(req.notes());
 
         asset.setAvailableQuantity(asset.getAvailableQuantity() - qty);
-        if (asset.getAvailableQuantity() == 0) asset.setStatus("ASSIGNED");
+        assignmentRepo.save(assignment);
+        updateAssetStatus(asset);
         assetRepo.save(asset);
 
-        return mapAssignment(assignmentRepo.save(assignment));
+        return mapAssignment(assignment);
     }
 
     @Transactional
     public AssetAssignmentResponse returnAsset(Long assignmentId) {
+        return returnAsset(assignmentId, null);
+    }
+
+    @Transactional
+    public AssetAssignmentResponse returnAsset(Long assignmentId, AssetReturnRequest req) {
         AssetAssignment assignment = assignmentRepo.findById(assignmentId)
                 .orElseThrow(() -> new RuntimeException("Assignment record not found"));
 
-        if (!"ACTIVE".equals(assignment.getStatus())) throw new RuntimeException("Asset is already returned.");
-
-        assignment.setStatus("RETURNED");
-        assignment.setReturnedDate(LocalDate.now());
+        if (!"ACTIVE".equals(assignment.getStatus())) {
+            throw new RuntimeException("Asset is not currently assigned.");
+        }
 
         Asset asset = assignment.getAsset();
-        asset.setAvailableQuantity(asset.getAvailableQuantity() + assignment.getQuantityTaken());
-        asset.setStatus("AVAILABLE");
+        assertAssetAccess(asset);
+
+        String condition = req == null || req.condition() == null || req.condition().isBlank()
+                ? "GOOD" : req.condition().trim().toUpperCase();
+
+        if (!List.of("GOOD", "DAMAGED", "LOST").contains(condition)) {
+            throw new RuntimeException("Condition must be GOOD, DAMAGED or LOST.");
+        }
+
+        LocalDate returnedDate = req == null || req.returnedDate() == null
+                ? LocalDate.now() : req.returnedDate();
+
+        int qty = assignment.getQuantityTaken();
+
+        assignment.setStatus("RETURNED");
+        assignment.setReturnedDate(returnedDate);
+        assignment.setReturnCondition(condition);
+        assignment.setReturnRemarks(req == null ? null : req.remarks());
+
+        if ("GOOD".equals(condition)) {
+            asset.setAvailableQuantity(asset.getAvailableQuantity() + qty);
+        } else if ("DAMAGED".equals(condition)) {
+            asset.setMaintenanceQuantity(asset.getMaintenanceQuantity() + qty);
+        } else {
+            asset.setLostQuantity(asset.getLostQuantity() + qty);
+        }
+
+        // Save assignment first so active-assignment count is correct.
+        assignmentRepo.save(assignment);
+        updateAssetStatus(asset);
         assetRepo.save(asset);
 
-        return mapAssignment(assignmentRepo.save(assignment));
+        return mapAssignment(assignment);
     }
 
+    @Transactional
+    public AssetAssignmentResponse transferAsset(Long assignmentId, AssetTransferRequest req) {
+        if (req == null || req.employeeId() == null) {
+            throw new RuntimeException("Target employee is required.");
+        }
+
+        AssetAssignment oldAssignment = assignmentRepo.findById(assignmentId)
+                .orElseThrow(() -> new RuntimeException("Assignment record not found"));
+
+        if (!"ACTIVE".equals(oldAssignment.getStatus())) {
+            throw new RuntimeException("Only active assignments can be transferred.");
+        }
+
+        Asset asset = oldAssignment.getAsset();
+        assertAssetAccess(asset);
+
+        Employee newEmployee = employeeRepo.findById(req.employeeId())
+                .orElseThrow(() -> new RuntimeException("Target employee not found."));
+
+        assertEmployeeAccess(newEmployee);
+        validateAssignmentCompany(asset, newEmployee);
+
+        if (newEmployee.getId().equals(oldAssignment.getEmployee().getId())) {
+            throw new RuntimeException("Asset is already assigned to this employee.");
+        }
+
+        if (!asset.isGroupAsset() &&
+                !assignmentRepo.findByAssetIdAndStatusAndDeletedFalse(asset.getId(), "ACTIVE").isEmpty()) {
+            // The existing active assignment is the one being transferred.
+            // No second active assignment is created for the same individual asset.
+        }
+
+        LocalDate transferDate = req.transferDate() == null
+                ? LocalDate.now() : req.transferDate();
+
+        oldAssignment.setStatus("TRANSFERRED");
+        oldAssignment.setReturnedDate(transferDate);
+        oldAssignment.setTransferredToEmployee(newEmployee);
+        oldAssignment.setTransferredDate(transferDate);
+        if (req.notes() != null && !req.notes().isBlank()) {
+            oldAssignment.setReturnRemarks(req.notes());
+        }
+        assignmentRepo.save(oldAssignment);
+
+        AssetAssignment newAssignment = new AssetAssignment();
+        newAssignment.setAsset(asset);
+        newAssignment.setEmployee(newEmployee);
+        newAssignment.setAssignedDate(transferDate);
+        newAssignment.setStatus("ACTIVE");
+        newAssignment.setQuantityTaken(oldAssignment.getQuantityTaken());
+        newAssignment.setNotes(req.notes());
+
+        return mapAssignment(assignmentRepo.save(newAssignment));
+    }
     @Transactional(readOnly = true)
-    public List<AssetAssignmentResponse> getEmployeeAssets(Long employeeId) {
-        return assignmentRepo.findByEmployeeIdAndDeletedFalse(employeeId).stream()
+    public List<AssetAssignmentResponse> getAssetHistory(Long assetId) {
+        Asset asset = assetRepo.findById(assetId)
+                .orElseThrow(() -> new RuntimeException("Asset not found."));
+        assertAssetAccess(asset);
+
+        return assignmentRepo.findByAssetIdAndDeletedFalseOrderByAssignedDateDesc(assetId)
+                .stream()
                 .map(this::mapAssignment)
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
+    public List<AssetAssignmentResponse> getEmployeeAssets(Long employeeId) {
+        Employee employee = employeeRepo.findById(employeeId)
+                .orElseThrow(() -> new RuntimeException("Employee not found."));
+        assertEmployeeAccess(employee);
+
+        return assignmentRepo.findByEmployeeIdAndDeletedFalse(employeeId).stream()
+                .filter(a -> {
+                    try {
+                        assertAssetAccess(a.getAsset());
+                        return true;
+                    } catch (RuntimeException ex) {
+                        return false;
+                    }
+                })
+                .map(this::mapAssignment)
+                .collect(Collectors.toList());
+    }
+    private void updateAssetStatus(Asset asset) {
+        if ("RETIRED".equals(asset.getStatus())) return;
+
+        long active = assignmentRepo.countByAssetIdAndStatusAndDeletedFalse(asset.getId(), "ACTIVE");
+
+        if (asset.getAvailableQuantity() > 0) {
+            asset.setStatus("AVAILABLE");
+        } else if (active > 0) {
+            asset.setStatus("ASSIGNED");
+        } else if (asset.getMaintenanceQuantity() > 0) {
+            asset.setStatus("MAINTENANCE");
+        } else if (asset.getLostQuantity() > 0) {
+            asset.setStatus("LOST");
+        } else {
+            asset.setStatus("AVAILABLE");
+        }
+    }
     // ==================== HELPERS ====================
     private Set<Long> getAllowedCompanyIds() {
         if (SecurityUtils.isSuperAdmin()) return null;
+
+        var user = SecurityUtils.getCurrentUser();
+        if (user != null &&
+                (user.hasRole("ASSET_MANAGER") || user.hasRole("IT_ASSET_MANAGER"))) {
+            Long rootCompanyId = user.getCompanyId();
+            if (rootCompanyId == null) {
+                throw new RuntimeException("Asset manager has no company assigned.");
+            }
+
+            Set<Long> ids = new HashSet<>();
+            collectCompanyTree(rootCompanyId, ids);
+            return ids;
+        }
+
         List<CompanyResponse> allowed = companyService.getAllCompanies();
         return allowed.stream().map(CompanyResponse::id).collect(Collectors.toSet());
     }
 
+    private void collectCompanyTree(Long companyId, Set<Long> ids) {
+        if (!ids.add(companyId)) return;
+
+        for (Company child : companyRepo.findByParentCompanyId(companyId)) {
+            collectCompanyTree(child.getId(), ids);
+        }
+    }
+
+    private void assertAssetAccess(Asset asset) {
+        Set<Long> allowed = getAllowedCompanyIds();
+        if (allowed != null && !allowed.contains(asset.getCompany().getId())) {
+            throw new RuntimeException("You do not have access to this company's asset.");
+        }
+    }
+
+    private void assertEmployeeAccess(Employee employee) {
+        Set<Long> allowed = getAllowedCompanyIds();
+        if (allowed != null && !allowed.contains(employee.getCompany().getId())) {
+            throw new RuntimeException("You do not have access to this employee.");
+        }
+    }
+
+    private void validateAssignmentCompany(Asset asset, Employee employee) {
+        if (!asset.isGroupAsset() &&
+                !asset.getCompany().getId().equals(employee.getCompany().getId())) {
+            throw new RuntimeException("Individual assets can only be assigned to employees of the owning company.");
+        }
+    }
     private AssetCategoryResponse mapCategory(AssetCategory c) {
         return new AssetCategoryResponse(c.getId(), c.getName(), c.getDescription(), c.getFields());
     }
@@ -342,7 +554,12 @@ public class AssetService {
         return new AssetAssignmentResponse(
                 a.getId(), a.getAsset().getId(), a.getAsset().getAssetName(), a.getAsset().getSerialNumber(),
                 a.getEmployee().getId(), a.getEmployee().getFirstName() + " " + a.getEmployee().getLastName(),
-                a.getAssignedDate(), a.getReturnedDate(), a.getStatus(), a.getQuantityTaken(), a.getNotes()
+                a.getAssignedDate(), a.getReturnedDate(), a.getStatus(), a.getQuantityTaken(), a.getNotes(),
+                a.getReturnCondition(), a.getReturnRemarks(),
+                a.getTransferredToEmployee() == null ? null : a.getTransferredToEmployee().getId(),
+                a.getTransferredToEmployee() == null ? null :
+                        a.getTransferredToEmployee().getFirstName() + " " + a.getTransferredToEmployee().getLastName(),
+                a.getTransferredDate()
         );
     }
 }

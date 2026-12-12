@@ -10,4 +10,8 @@ import java.util.List;
 public interface AssetAssignmentRepository extends JpaRepository<AssetAssignment, Long> {
     List<AssetAssignment> findByEmployeeIdAndDeletedFalse(Long employeeId);
     List<AssetAssignment> findByAssetIdAndStatusAndDeletedFalse(Long assetId, String status);
+
+    List<AssetAssignment> findByAssetIdAndDeletedFalseOrderByAssignedDateDesc(Long assetId);
+
+    long countByAssetIdAndStatusAndDeletedFalse(Long assetId, String status);
 }

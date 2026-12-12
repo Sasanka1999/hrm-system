@@ -7,7 +7,7 @@ import lombok.*;
 
 import java.time.LocalDate;
 
-@Entity // 🆕 මේක අනිවාර්යයෙන් තියෙන්න ඕනේ
+@Entity // ðŸ†• à¶¸à·šà¶š à¶…à¶±à·’à·€à·à¶»à·Šà¶ºà¶ºà·™à¶±à·Š à¶­à·’à¶ºà·™à¶±à·Šà¶± à¶•à¶±à·š
 @Table(name = "asset_assignments")
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class AssetAssignment extends BaseEntity {
@@ -36,4 +36,17 @@ public class AssetAssignment extends BaseEntity {
     @Column(nullable = false)
     @Builder.Default
     private Integer quantityTaken = 1;
+
+    @Column(name = "return_condition", length = 20)
+    private String returnCondition;
+
+    @Column(name = "return_remarks", columnDefinition = "TEXT")
+    private String returnRemarks;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "transferred_to_employee_id")
+    private Employee transferredToEmployee;
+
+    @Column(name = "transferred_date")
+    private LocalDate transferredDate;
 }

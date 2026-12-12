@@ -43,13 +43,17 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/auth/**", "/uploads/**", "/iclock/**", "/api/organization/companies").permitAll()
 
-                        // 🆕 අදාළ හැම එකකටම අවසර දෙන්න (ලොග් වුණු අයට)
+                        // ðŸ†• à¶…à¶¯à·à·… à·„à·à¶¸ à¶‘à¶šà¶šà¶§à¶¸ à¶…à·€à·ƒà¶» à¶¯à·™à¶±à·Šà¶± (à¶½à·œà¶œà·Š à·€à·”à¶«à·” à¶…à¶ºà¶§)
                         .requestMatchers("/api/profile/**").authenticated()
                         .requestMatchers("/api/employees/basic-list").authenticated()
-                        .requestMatchers("/api/attendance/**").authenticated() // 🆕 මේක තමයි වැදගත්
+                        .requestMatchers("/api/attendance/**").authenticated() // ðŸ†• à¶¸à·šà¶š à¶­à¶¸à¶ºà·’ à·€à·à¶¯à¶œà¶­à·Š
 
                         .requestMatchers("/api/permissions/**").authenticated()
                         .requestMatchers("/api/payroll/daily-wage/**").authenticated()
+                        .requestMatchers("/api/assets/**").hasAnyRole(
+                                "SUPER_ADMIN", "ADMIN", "HR_EXECUTIVE",
+                                "ASSET_MANAGER", "IT_ASSET_MANAGER"
+                        )
 
                         .anyRequest().authenticated()
                 )

@@ -48,6 +48,24 @@ export default function AssetManagement() {
   const [employeeAssets, setEmployeeAssets] = useState<any[]>([]);
   const [loadingEmpAssets, setLoadingEmpAssets] = useState(false);
 
+  const [selectedAssignment, setSelectedAssignment] = useState<any>(null);
+  const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
+  const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
+  const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
+  const [assetHistory, setAssetHistory] = useState<any[]>([]);
+  const [historyAssetName, setHistoryAssetName] = useState('');
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [returnForm, setReturnForm] = useState({
+    condition: 'GOOD',
+    returnedDate: new Date().toISOString().split('T')[0],
+    remarks: ''
+  });
+  const [transferForm, setTransferForm] = useState({
+    employeeId: '',
+    transferDate: new Date().toISOString().split('T')[0],
+    notes: ''
+  });
+
   // Reports Tab (Multi Select with Search)
   const [filterCompany, setFilterCompany] = useState('');
   const [filterBranch, setFilterBranch] = useState('');
@@ -74,7 +92,7 @@ export default function AssetManagement() {
 
   // Bulk Upload State
   const [bulkCompanyId, setBulkCompanyId] = useState('');
-  const [bulkCategoryId, setBulkCategoryId] = useState(''); // 🆕 Added
+  const [bulkCategoryId, setBulkCategoryId] = useState(''); // Ã°Å¸â€ â€¢ Added
   const [bulkFile, setBulkFile] = useState<File | null>(null);
 
   // Handle click outside for dropdowns
@@ -92,7 +110,7 @@ export default function AssetManagement() {
     try {
       const [aRes, eRes, cRes, bRes, dRes, catRes] = await Promise.all([
         axiosClient.get('/assets'),
-        axiosClient.get('/employees'),
+        axiosClient.get('/assets/employees'),
         axiosClient.get('/organization/companies'),
         axiosClient.get('/organization/branches'),
         axiosClient.get('/organization/departments'),
@@ -173,7 +191,7 @@ export default function AssetManagement() {
     const formData = new FormData();
     formData.append('file', bulkFile);
     formData.append('companyId', bulkCompanyId);
-    formData.append('categoryId', bulkCategoryId); // 🆕 Added
+    formData.append('categoryId', bulkCategoryId); // Ã°Å¸â€ â€¢ Added
     
     setSaving(true);
     try {
@@ -217,7 +235,71 @@ export default function AssetManagement() {
     } catch (err) { console.error(err); } finally { setLoadingEmpAssets(false); }
   };
 
-  const resetAssetForm = () => {
+  const refreshSelectedEmployeeAssets = async () => {
+    if (!selectedEmployeeId) return;
+    const res = await axiosClient.get(`/assets/employee/${selectedEmployeeId}`);
+    setEmployeeAssets(res.data);
+  };
+
+  const handleReturnAsset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedAssignment) return;
+
+    setSaving(true);
+    try {
+      await axiosClient.put(`/assets/return/${selectedAssignment.id}`, returnForm);
+      setIsReturnModalOpen(false);
+      setSelectedAssignment(null);
+      await fetchData();
+      await refreshSelectedEmployeeAssets();
+      alert('Asset returned successfully.');
+    } catch (err: any) {
+      alert(err.response?.data?.message || err.response?.data || 'Return failed.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleTransferAsset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedAssignment || !transferForm.employeeId) return;
+
+    setSaving(true);
+    try {
+      await axiosClient.put(`/assets/transfer/${selectedAssignment.id}`, {
+        employeeId: Number(transferForm.employeeId),
+        transferDate: transferForm.transferDate,
+        notes: transferForm.notes
+      });
+      setIsTransferModalOpen(false);
+      setSelectedAssignment(null);
+      await fetchData();
+      await refreshSelectedEmployeeAssets();
+      alert('Asset transferred successfully.');
+    } catch (err: any) {
+      alert(err.response?.data?.message || err.response?.data || 'Transfer failed.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleViewAssetHistory = async (assetId: number, assetName: string) => {
+    setHistoryAssetName(assetName);
+    setIsHistoryModalOpen(true);
+    setLoadingHistory(true);
+    setAssetHistory([]);
+
+    try {
+      const res = await axiosClient.get(`/assets/${assetId}/history`);
+      setAssetHistory(res.data);
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'Unable to load asset history.');
+      setIsHistoryModalOpen(false);
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+const resetAssetForm = () => {
     setAssetForm({ 
       companyId: '', categoryId: '', assetName: '', serialNumber: '', 
       totalQuantity: '1', isGroupAsset: false, purchaseDate: '', notes: '',
@@ -370,6 +452,16 @@ export default function AssetManagement() {
                       {ea.details && <p className="text-[10px] text-indigo-600 mt-1">{ea.details}</p>}
                       <div className="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center text-xs">
                         <span className="text-slate-500">Assigned: <strong className="text-slate-700">{new Date(ea.assignedDate).toLocaleDateString()}</strong></span>
+                        <div className="flex flex-wrap gap-2">
+                          <button type="button" onClick={() => handleViewAssetHistory(ea.assetId, ea.assetName)} className="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold hover:bg-slate-200">History</button>
+                          {ea.status === 'ACTIVE' && (
+                            <>
+                              <button type="button" onClick={() => { setSelectedAssignment(ea); setReturnForm({ condition: 'GOOD', returnedDate: new Date().toISOString().split('T')[0], remarks: '' }); setIsReturnModalOpen(true); }} className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 font-semibold hover:bg-emerald-100">Return</button>
+                              <button type="button" onClick={() => { setSelectedAssignment(ea); setTransferForm({ employeeId: '', transferDate: new Date().toISOString().split('T')[0], notes: '' }); setIsTransferModalOpen(true); }} className="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 font-semibold hover:bg-blue-100">Transfer</button>
+                            </>
+                          )}
+                        </div>
+
                       </div>
                     </div>
                   ))}
@@ -751,6 +843,148 @@ export default function AssetManagement() {
         </div>
       )}
 
+      {/* Return Asset Modal */}
+      {isReturnModalOpen && selectedAssignment && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/60 p-4">
+          <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6">
+            <h2 className="text-lg font-bold text-slate-800 mb-4">Return Asset</h2>
+            <p className="text-sm text-slate-600 mb-4">{selectedAssignment.assetName}</p>
+            <form onSubmit={handleReturnAsset} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Return Condition</label>
+                <select required value={returnForm.condition}
+                  onChange={e => setReturnForm({ ...returnForm, condition: e.target.value })}
+                  className="w-full border rounded-lg p-2 text-sm bg-white">
+                  <option value="GOOD">Good - Return to available stock</option>
+                  <option value="DAMAGED">Damaged - Move to maintenance</option>
+                  <option value="LOST">Lost - Move to lost stock</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Return Date</label>
+                <input type="date" required value={returnForm.returnedDate}
+                  onChange={e => setReturnForm({ ...returnForm, returnedDate: e.target.value })}
+                  className="w-full border rounded-lg p-2 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Remarks</label>
+                <textarea value={returnForm.remarks}
+                  onChange={e => setReturnForm({ ...returnForm, remarks: e.target.value })}
+                  className="w-full border rounded-lg p-2 text-sm" rows={3} />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setIsReturnModalOpen(false)}
+                  className="px-4 py-2 text-sm text-slate-600">Cancel</button>
+                <button type="submit" disabled={saving}
+                  className="px-5 py-2 bg-emerald-600 text-white rounded-lg text-sm font-semibold disabled:opacity-50">
+                  {saving ? 'Processing...' : 'Confirm Return'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Transfer Asset Modal */}
+      {isTransferModalOpen && selectedAssignment && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/60 p-4">
+          <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6">
+            <h2 className="text-lg font-bold text-slate-800 mb-4">Transfer Asset</h2>
+            <p className="text-sm text-slate-600 mb-4">{selectedAssignment.assetName}</p>
+            <form onSubmit={handleTransferAsset} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">New Employee</label>
+                <select required value={transferForm.employeeId}
+                  onChange={e => setTransferForm({ ...transferForm, employeeId: e.target.value })}
+                  className="w-full border rounded-lg p-2 text-sm bg-white">
+                  <option value="">-- Select Employee --</option>
+                  {employees
+                    .filter(emp => {
+                      const asset = assets.find(a => a.id === selectedAssignment.assetId);
+                      if (!asset) return false;
+                      if (emp.id === selectedAssignment.employeeId) return false;
+                      return asset.isGroupAsset || emp.companyId === asset.companyId;
+                    })
+                    .map(emp => (
+                      <option key={emp.id} value={emp.id}>
+                        {emp.firstName} {emp.lastName} ({emp.empNo})
+                      </option>
+                    ))}
+                </select>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  {assets.find(a => a.id === selectedAssignment.assetId)?.isGroupAsset
+                    ? 'Group Asset: employees in the available group companies can be selected.'
+                    : 'Individual Asset: only employees in the asset-owning company can be selected.'}
+                </p>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Transfer Date</label>
+                <input type="date" required value={transferForm.transferDate}
+                  onChange={e => setTransferForm({ ...transferForm, transferDate: e.target.value })}
+                  className="w-full border rounded-lg p-2 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">Notes</label>
+                <textarea value={transferForm.notes}
+                  onChange={e => setTransferForm({ ...transferForm, notes: e.target.value })}
+                  className="w-full border rounded-lg p-2 text-sm" rows={3} />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setIsTransferModalOpen(false)}
+                  className="px-4 py-2 text-sm text-slate-600">Cancel</button>
+                <button type="submit" disabled={saving || !transferForm.employeeId}
+                  className="px-5 py-2 bg-indigo-600 text-white rounded-lg text-sm font-semibold disabled:opacity-50">
+                  {saving ? 'Processing...' : 'Confirm Transfer'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Asset Assignment History Modal */}
+      {isHistoryModalOpen && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/60 p-4">
+          <div className="w-full max-w-3xl max-h-[85vh] overflow-y-auto bg-white rounded-2xl shadow-2xl p-6">
+            <div className="flex justify-between items-center mb-5">
+              <div>
+                <h2 className="text-lg font-bold text-slate-800">Asset Assignment History</h2>
+                <p className="text-sm text-slate-500 mt-1">{historyAssetName}</p>
+              </div>
+              <button type="button" onClick={() => setIsHistoryModalOpen(false)} className="px-3 py-2 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200">Close</button>
+            </div>
+
+            {loadingHistory ? (
+              <div className="py-10 text-center text-slate-500">Loading history...</div>
+            ) : assetHistory.length === 0 ? (
+              <div className="py-10 text-center text-slate-500">No assignment history found.</div>
+            ) : (
+              <div className="space-y-3">
+                {assetHistory.map((item, index) => (
+                  <div key={item.id || index} className="border border-slate-200 rounded-xl p-4">
+                    <div className="flex flex-wrap justify-between gap-2 mb-3">
+                      <div>
+                        <p className="font-semibold text-slate-800">{item.employeeName || 'Unknown employee'}</p>
+                        <p className="text-xs text-slate-500">Quantity: {item.quantityTaken ?? 1}</p>
+                      </div>
+                      <span className="h-fit px-2 py-1 rounded-md bg-slate-100 text-xs font-bold text-slate-700">{item.status}</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600">
+                      <p>Assigned: <strong>{item.assignedDate || '-'}</strong></p>
+                      <p>Returned: <strong>{item.returnedDate || '-'}</strong></p>
+                      {item.returnCondition && <p>Return condition: <strong>{item.returnCondition}</strong></p>}
+                      {item.returnRemarks && <p>Return remarks: {item.returnRemarks}</p>}
+                      {item.transferredToEmployeeName && <p>Transferred to: <strong>{item.transferredToEmployeeName}</strong></p>}
+                      {item.transferredDate && <p>Transfer date: <strong>{item.transferredDate}</strong></p>}
+                      {item.notes && <p className="sm:col-span-2">Notes: {item.notes}</p>}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       {/* Bulk Upload Modal */}
       {isBulkModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">

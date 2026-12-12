@@ -1,11 +1,11 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import {
   ChevronDown, LayoutDashboard, Users, FileText,
   Clock, Calendar, DollarSign, Building2, Settings, Shield,
   AArrowUp, AArrowDown, LogOut, Menu, MonitorSmartphone, X,
   Activity, ChevronsLeft, ChevronsRight, Megaphone, Box, FileSpreadsheet,
-  Minus, UserCheck, Car, BarChart3 // 🆕 BarChart3 අයිකන් එක එකතු කළා
+  Minus, UserCheck, Car, BarChart3 // ðŸ†• BarChart3 à¶…à¶ºà·’à¶šà¶±à·Š à¶‘à¶š à¶‘à¶šà¶­à·” à¶šà·…à·
 } from 'lucide-react';
 import NoticePopup from '../components/NoticePopup';
 
@@ -90,9 +90,9 @@ export default function MainLayout() {
     {
       name: 'Operations', icon: <Box className="h-5 w-5" />,
       children: [
-        { name: 'Asset Management', path: '/assets', icon: <Box className="h-4 w-4" />, code: 'EMP_MANAGEMENT' },
+        { name: 'Asset Management', path: '/assets', icon: <Box className="h-4 w-4" />, code: 'ASSET_MANAGEMENT' },
         { name: 'Fleet & Trips', path: '/fleet', icon: <Car className="h-4 w-4" />, code: 'FLEET_MANAGEMENT' },
-        { name: 'Fuel Reports', path: '/fleet/reports', icon: <BarChart3 className="h-4 w-4" />, code: 'FLEET_REPORTS' }, // 🆕 අලුත් ලින්ක් එක
+        { name: 'Fuel Reports', path: '/fleet/reports', icon: <BarChart3 className="h-4 w-4" />, code: 'FLEET_REPORTS' }, // ðŸ†• à¶…à¶½à·”à¶­à·Š à¶½à·’à¶±à·Šà¶šà·Š à¶‘à¶š
       ]
     },
     {

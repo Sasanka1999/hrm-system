@@ -36,7 +36,7 @@ public class Asset extends BaseEntity {
     @Column(columnDefinition = "TEXT")
     private String notes;
 
-    // ... අනිත් imports ...
+    // ... à¶…à¶±à·’à¶­à·Š imports ...
     @Column(nullable = false)
     @Builder.Default
     private Integer totalQuantity = 1;
@@ -45,11 +45,19 @@ public class Asset extends BaseEntity {
     @Builder.Default
     private Integer availableQuantity = 1;
 
+    @Column(name = "maintenance_quantity", nullable = false)
+    @Builder.Default
+    private Integer maintenanceQuantity = 0;
+
+    @Column(name = "lost_quantity", nullable = false)
+    @Builder.Default
+    private Integer lostQuantity = 0;
+
     @Column(name = "is_group_asset", nullable = false)
     @Builder.Default
     private boolean isGroupAsset = false;
 
     // ... imports ...
     @Column(columnDefinition = "TEXT")
-    private String details; // 🆕 SIM Number, Size වගේ දේවල් JSON විදියට තියාගන්න
+    private String details; // ðŸ†• SIM Number, Size à·€à¶œà·š à¶¯à·šà·€à¶½à·Š JSON à·€à·’à¶¯à·’à¶ºà¶§ à¶­à·’à¶ºà·à¶œà¶±à·Šà¶±
 }

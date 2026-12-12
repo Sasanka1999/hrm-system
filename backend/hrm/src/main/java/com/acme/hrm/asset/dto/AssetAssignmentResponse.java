@@ -12,6 +12,11 @@ public record AssetAssignmentResponse(
         LocalDate assignedDate,
         LocalDate returnedDate,
         String status,
-        Integer quantityTaken, // 🆕
-        String notes
+        Integer quantityTaken, // ðŸ†•
+        String notes,
+        String returnCondition,
+        String returnRemarks,
+        Long transferredToEmployeeId,
+        String transferredToEmployeeName,
+        LocalDate transferredDate
 ) {}

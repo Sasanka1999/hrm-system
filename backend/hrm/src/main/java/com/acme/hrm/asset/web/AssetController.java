@@ -41,6 +41,10 @@ public class AssetController {
         return assetService.createAsset(req);
     }
 
+    @GetMapping("/employees")
+    public List<AssetEmployeeOptionDto> getAssetEmployees() {
+        return assetService.getAssetEmployees();
+    }
     @GetMapping
     public List<AssetResponse> getAllAssets() {
         return assetService.getAllAssets();
@@ -86,8 +90,22 @@ public class AssetController {
     }
 
     @PutMapping("/return/{assignmentId}")
-    public AssetAssignmentResponse returnAsset(@PathVariable Long assignmentId) {
-        return assetService.returnAsset(assignmentId);
+    public AssetAssignmentResponse returnAsset(
+            @PathVariable Long assignmentId,
+            @RequestBody(required = false) AssetReturnRequest req) {
+        return assetService.returnAsset(assignmentId, req);
+    }
+
+    @PutMapping("/transfer/{assignmentId}")
+    public AssetAssignmentResponse transferAsset(
+            @PathVariable Long assignmentId,
+            @RequestBody AssetTransferRequest req) {
+        return assetService.transferAsset(assignmentId, req);
+    }
+
+    @GetMapping("/{assetId}/history")
+    public List<AssetAssignmentResponse> getAssetHistory(@PathVariable Long assetId) {
+        return assetService.getAssetHistory(assetId);
     }
 
     @GetMapping("/employee/{employeeId}")
