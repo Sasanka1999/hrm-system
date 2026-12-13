@@ -301,7 +301,7 @@ public class AssetService {
                 .orElseThrow(() -> new RuntimeException("Employee not found"));
 
         assertEmployeeAccess(emp);
-        validateAssignmentCompany(asset, emp);
+
 
         if (!asset.isGroupAsset() &&
                 !assignmentRepo.findByAssetIdAndStatusAndDeletedFalse(asset.getId(), "ACTIVE").isEmpty()) {
@@ -394,7 +394,7 @@ public class AssetService {
                 .orElseThrow(() -> new RuntimeException("Target employee not found."));
 
         assertEmployeeAccess(newEmployee);
-        validateAssignmentCompany(asset, newEmployee);
+
 
         if (newEmployee.getId().equals(oldAssignment.getEmployee().getId())) {
             throw new RuntimeException("Asset is already assigned to this employee.");
@@ -457,6 +457,27 @@ public class AssetService {
                 })
                 .map(this::mapAssignment)
                 .collect(Collectors.toList());
+    }
+    @Transactional
+    public AssetResponse repairAsset(Long assetId) {
+        Asset asset = assetRepo.findById(assetId)
+                .orElseThrow(() -> new RuntimeException("Asset not found"));
+
+        assertAssetAccess(asset);
+
+        if (asset.getMaintenanceQuantity() == null || asset.getMaintenanceQuantity() <= 0) {
+            throw new RuntimeException("No maintenance stock available.");
+        }
+
+        asset.setAvailableQuantity(
+                asset.getAvailableQuantity() + asset.getMaintenanceQuantity()
+        );
+        asset.setMaintenanceQuantity(0);
+
+        updateAssetStatus(asset);
+        assetRepo.save(asset);
+
+        return mapAsset(asset);
     }
     private void updateAssetStatus(Asset asset) {
         if ("RETIRED".equals(asset.getStatus())) return;
@@ -563,3 +584,4 @@ public class AssetService {
         );
     }
 }
+

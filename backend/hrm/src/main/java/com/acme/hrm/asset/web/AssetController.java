@@ -83,6 +83,10 @@ public class AssetController {
         }
     }
 
+    @PutMapping("/{id}/repair")
+    public AssetResponse repairAsset(@PathVariable Long id) {
+        return assetService.repairAsset(id);
+    }
     // ---- Assignments ----
     @PostMapping("/assign")
     public AssetAssignmentResponse assignAsset(@Valid @RequestBody AssetAssignmentRequest req) {
@@ -113,3 +117,4 @@ public class AssetController {
         return assetService.getEmployeeAssets(employeeId);
     }
 }
+

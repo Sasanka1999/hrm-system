@@ -538,6 +538,21 @@ const resetAssetForm = () => {
                               {asset.availableQuantity > 0 && (
                                 <button onClick={() => { setSelectedAssetForAssign(asset); setIsAssignModalOpen(true); }} className="px-3 py-1.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold rounded-lg transition-colors">Assign</button>
                               )}
+                              {asset.status === 'MAINTENANCE' && (
+                                <button
+                                  onClick={async () => {
+                                    if (!window.confirm('Repair all maintenance stock and make it available?')) return;
+                                    try {
+                                      await axiosClient.put(`/assets/${asset.id}/repair`);
+                                      alert('Asset repaired and moved to available stock.');
+                                      fetchData();
+                                    } catch (err: any) {
+                                      alert(err.response?.data?.message || 'Repair failed.');
+                                    }
+                                  }}
+                                  className="px-3 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold rounded-lg"
+                                >Repair & Make Available</button>
+                              )}
                               <button onClick={() => handleDeleteAsset(asset.id)} className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg"><Trash2 className="h-4 w-4" /></button>
                             </div>
                           </td>
@@ -1063,4 +1078,5 @@ const resetAssetForm = () => {
     </div>
   );
 }
+
 
