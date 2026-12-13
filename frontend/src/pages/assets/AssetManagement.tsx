@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+﻿import { useEffect, useState, useRef } from 'react';
 import axiosClient from '../../api/axiosClient';
 import {
   Plus, Search, UserCheck, Trash2, X, Save, Loader2, PackageOpen, Tag, 
@@ -89,10 +89,11 @@ export default function AssetManagement() {
   const [newFieldName, setNewFieldName] = useState('');
   
   const [assignForm, setAssignForm] = useState({ employeeId: '', assignedDate: new Date().toISOString().split('T')[0], quantityTaken: '1', notes: '' });
+  const [assignEmpSearch, setAssignEmpSearch] = useState('');
 
   // Bulk Upload State
   const [bulkCompanyId, setBulkCompanyId] = useState('');
-  const [bulkCategoryId, setBulkCategoryId] = useState(''); // Ã°Å¸â€ â€¢ Added
+  const [bulkCategoryId, setBulkCategoryId] = useState(''); // ÃƒÂ°Ã…Â¸Ã¢â‚¬Â Ã¢â‚¬Â¢ Added
   const [bulkFile, setBulkFile] = useState<File | null>(null);
 
   // Handle click outside for dropdowns
@@ -164,7 +165,11 @@ export default function AssetManagement() {
       setCategoryForm({ name: '', description: '', fields: [] });
       setNewFieldName('');
       fetchData();
-    } catch (err: any) { alert('Failed'); } finally { setSaving(false); }
+    } catch (err: any) {
+      alert(err.response?.data?.message || (typeof err.response?.data === 'string' ? err.response.data : null) || err.message || 'Assign failed.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleAssignAsset = async (e: React.FormEvent) => {
@@ -175,13 +180,17 @@ export default function AssetManagement() {
       await axiosClient.post('/assets/assign', {
         assetId: selectedAssetForAssign.id,
         employeeId: Number(assignForm.employeeId),
-        assignedDate: assignForm.assignedDate,
-        quantityTaken: Number(assignForm.quantityTaken),
+        assignedDate: assignForm.assignedDate || new Date().toISOString().split('T')[0],
+        quantityTaken: Number(assignForm.quantityTaken) || 1,
         notes: assignForm.notes
       });
       setIsAssignModalOpen(false);
       fetchData();
-    } catch (err: any) { alert('Failed'); } finally { setSaving(false); }
+    } catch (err: any) {
+      alert(err.response?.data?.message || (typeof err.response?.data === 'string' ? err.response.data : null) || err.message || 'Assign failed.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleBulkUpload = async (e: React.FormEvent) => {
@@ -191,7 +200,7 @@ export default function AssetManagement() {
     const formData = new FormData();
     formData.append('file', bulkFile);
     formData.append('companyId', bulkCompanyId);
-    formData.append('categoryId', bulkCategoryId); // Ã°Å¸â€ â€¢ Added
+    formData.append('categoryId', bulkCategoryId); // ÃƒÂ°Ã…Â¸Ã¢â‚¬Â Ã¢â‚¬Â¢ Added
     
     setSaving(true);
     try {
@@ -819,10 +828,26 @@ const resetAssetForm = () => {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-600 uppercase mb-1.5">Employee</label>
-                <select required value={assignForm.employeeId} onChange={e => setAssignForm({ ...assignForm, employeeId: e.target.value })} className="w-full border rounded-lg p-2 text-sm bg-white">
-                  <option value="">-- Choose Employee --</option>
-                  {employees.map(emp => <option key={emp.id} value={emp.id}>{emp.firstName} {emp.lastName} ({emp.empNo})</option>)}
-                </select>
+                <input
+  required
+  list="assign-employee-options"
+  value={assignEmpSearch}
+  placeholder="Search employee name or employee number..."
+  onChange={e => {
+    const value = e.target.value;
+    setAssignEmpSearch(value);
+    const selected = employees.find(emp =>
+      `${emp.firstName} ${emp.lastName} (${emp.empNo})`.toLowerCase() === value.toLowerCase()
+    );
+    setAssignForm({ ...assignForm, employeeId: selected ? String(selected.id) : '' });
+  }}
+  className="w-full border rounded-lg p-2 text-sm bg-white"
+/>
+<datalist id="assign-employee-options">
+  {employees.map(emp => (
+    <option key={emp.id} value={`${emp.firstName} ${emp.lastName} (${emp.empNo})`} />
+  ))}
+</datalist>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -1038,3 +1063,4 @@ const resetAssetForm = () => {
     </div>
   );
 }
+
