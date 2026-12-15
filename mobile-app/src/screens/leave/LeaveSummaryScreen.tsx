@@ -26,21 +26,16 @@ export default function LeaveSummaryScreen({ navigation }: any) {
       return;
     }
     try {
-      // 🆕 API Calls
       const [balRes, leaveRes] = await Promise.all([
         axiosClient.get(`/leaves/balances/${user.employeeId}?year=${year}`),
         axiosClient.get(`/leaves/employee/${user.employeeId}`)
       ]);
-
-      // 🆕 Console Log for Debugging
-      console.log(`📊 Balances for ${year}:`, balRes.data);
       
       setBalances(balRes.data || []);
       setLeaves((leaveRes.data || []).filter((l: any) => new Date(l.startDate).getFullYear() === year));
       
     } catch (err: any) {
       console.error("Error fetching summary:", err.response?.data || err.message);
-      // Error එකක් ආවොත් හිස් array දානවා
       setBalances([]); 
       setLeaves([]);
     } finally {
@@ -92,17 +87,13 @@ export default function LeaveSummaryScreen({ navigation }: any) {
           <>
             <View style={styles.chartContainer}>
               {['ANNUAL', 'CASUAL', 'SICK'].map(type => {
-                // 🆕 Default අගයන් (ඩේටා නැති වුණත් 0/0 පෙන්නන්නේ නැතුව 14/14 පෙන්නනවා)
-                const defaultAllocations: any = { ANNUAL: 14, CASUAL: 7, SICK: 14 };
-                const defaultBal = { totalDays: defaultAllocations[type], usedDays: 0, remainingDays: defaultAllocations[type] };
-                
-                // 🆕 Backend එකෙන් එන Type එක හරියටම අල්ලගන්නවා (String -> Double)
                 const apiBal = balances.find(b => b.leaveType === type);
-                const bal = apiBal ? {
-                  totalDays: Number(apiBal.totalDays) || 0,
-                  usedDays: Number(apiBal.usedDays) || 0,
-                  remainingDays: Number(apiBal.remainingDays) || 0,
-                } : defaultBal;
+
+                const bal = {
+                  totalDays: Number(apiBal?.totalDays ?? 0),
+                  usedDays: Number(apiBal?.usedDays ?? 0),
+                  remainingDays: Number(apiBal?.remainingDays ?? 0),
+                };
 
                 const pending = leaves.filter(l => l.leaveType === type && l.status === 'PENDING').reduce((acc, curr) => acc + (curr.startTime ? 0.5 : 1), 0);
                 const approved = bal.usedDays;
@@ -216,3 +207,4 @@ const styles = StyleSheet.create({
   listDateLabel: { fontSize: 12, color: '#94a3b8', fontWeight: 'bold' },
   listDateValue: { fontSize: 14, color: '#f97316', marginTop: 3 },
 });
+
