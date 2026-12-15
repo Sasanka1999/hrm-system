@@ -135,7 +135,7 @@ export default function ApplyLeaveScreen({ navigation }: any) {
               <Text style={styles.statLabel}>Pending</Text>
               <Text style={styles.statValue}>0</Text>
               <Text style={styles.statLabel}>Allocation</Text>
-              <Text style={styles.statValue}>{getBalance(leaveType) + 4}</Text>
+              <Text style={styles.statValue}>{Number(balances.find(x => x.leaveType === leaveType)?.totalDays ?? 0)}</Text>
             </View>
           </View>
           <Text style={styles.lastTakenText}>Last Leave Taken</Text>
@@ -164,7 +164,7 @@ export default function ApplyLeaveScreen({ navigation }: any) {
             
             <View style={styles.daysBox}>
               <Text style={styles.daysLabel}>No Of Days</Text>
-              {/* 🆕 මෙතන තමයි අර වැරැද්ද තිබුණේ. දැන් toFixed(1) පාවිච්චි කළා */}
+              {/* ðŸ†• à¶¸à·™à¶­à¶± à¶­à¶¸à¶ºà·’ à¶…à¶» à·€à·à¶»à·à¶¯à·Šà¶¯ à¶­à·’à¶¶à·”à¶«à·š. à¶¯à·à¶±à·Š toFixed(1) à¶´à·à·€à·’à¶ à·Šà¶ à·’ à¶šà·…à· */}
               <Text style={styles.daysValue}>{getTotalDays().toFixed(1)}</Text>
             </View>
           </View>
