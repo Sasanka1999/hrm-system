@@ -93,7 +93,10 @@ public class ADMSController {
 
                     try {
                         Employee employee = employeeRepository.findByEmpNo(empNo).orElse(null);
-                        if (employee == null) throw new IllegalStateException("Employee not found: " + empNo);
+                        if (employee == null) {
+                            log.warn("Skipping ATTLOG for unknown employee: {} from device {}", empNo, serialNumber);
+                            continue;
+                        }
                         if (employee != null) {
                             DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
                             LocalDateTime punchTime = LocalDateTime.parse(dateTimeStr, formatter);
