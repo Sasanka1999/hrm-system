@@ -11,6 +11,7 @@ import com.acme.hrm.employee.repository.EmployeeRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -33,7 +34,7 @@ public class ADMSController {
     @GetMapping("/cdata")
     public String handshake(@RequestParam("SN") String serialNumber,
                             @RequestParam(value = "options", required = false) String options) {
-        // ... (handshake එක එහෙමම තියන්න)
+        // Existing device handshake settings
         deviceRepository.findBySerialNumber(serialNumber).ifPresentOrElse(
                 device -> { device.setLastPingTime(LocalDateTime.now()); deviceRepository.save(device); },
                 () -> log.warn("Unknown device pinged: {}", serialNumber)
@@ -43,7 +44,7 @@ public class ADMSController {
 
     @GetMapping("/getrequest")
     public String getRequest(@RequestParam("SN") String serialNumber) {
-        // ... (getRequest එක එහෙමම තියන්න)
+        // Existing device command handling
         deviceRepository.findBySerialNumber(serialNumber).ifPresent(device -> {
             device.setLastPingTime(LocalDateTime.now());
             deviceRepository.save(device);
@@ -61,6 +62,7 @@ public class ADMSController {
         return "OK";
     }
 
+    @Transactional
     @PostMapping("/cdata")
     public String receiveAttendance(
             @RequestParam("SN") String serialNumber,
@@ -75,7 +77,7 @@ public class ADMSController {
 
         if ("ATTLOG".equals(table)) {
             AttendanceDevice device = deviceRepository.findBySerialNumber(serialNumber).orElse(null);
-            if (device == null) return "OK";
+            if (device == null) throw new IllegalStateException("Unknown device: " + serialNumber);
 
             device.setLastPingTime(LocalDateTime.now());
             deviceRepository.save(device);
@@ -91,18 +93,23 @@ public class ADMSController {
 
                     try {
                         Employee employee = employeeRepository.findByEmpNo(empNo).orElse(null);
+                        if (employee == null) throw new IllegalStateException("Employee not found: " + empNo);
                         if (employee != null) {
                             DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
                             LocalDateTime punchTime = LocalDateTime.parse(dateTimeStr, formatter);
-
-                            // 🆕 1st IN, Last OUT Logic
+                            String deviceReason = "Biometric Device: " + device.getName();
+                            if (attendanceRepository.existsByEmployeeIdAndPunchTimeAndReason(employee.getId(), punchTime, deviceReason)) {
+                                log.info("Duplicate device punch ignored: {} at {}", empNo, punchTime);
+                                continue;
+                            }
+                            // 1st IN, Last OUT Logic
                             LocalDate punchDate = punchTime.toLocalDate();
                             List<Attendance> todayPunches = attendanceRepository.findByEmployeeIdAndPunchTimeBetween(
                                     employee.getId(), punchDate.atStartOfDay(), punchDate.atTime(LocalTime.MAX));
 
                             String punchType = "IN"; // Default
                             if (!todayPunches.isEmpty()) {
-                                // අද දවසේ අන්තිම punch එක බලමු
+                                // Check the latest punch of the day
                                 todayPunches.sort(Comparator.comparing(Attendance::getPunchTime));
                                 Attendance lastPunch = todayPunches.get(todayPunches.size() - 1);
                                 if ("IN".equals(lastPunch.getPunchType())) {
@@ -121,14 +128,15 @@ public class ADMSController {
                                     .longitude(java.math.BigDecimal.valueOf(0))
                                     .distanceFromBranch(0.0)
                                     .status("VALID")
-                                    .reason("Biometric Device: " + device.getName())
+                                    .reason(deviceReason)
                                     .build();
 
                             attendanceRepository.save(attendance);
                             log.info("Saved attendance for {} at {} as {}", empNo, punchTime, punchType);
                         }
                     } catch (Exception e) {
-                        log.error("Failed to parse line: {}", line, e);
+                        log.error("Failed to process ATTLOG line: {}", line, e);
+                        throw new IllegalStateException("ATTLOG processing failed: " + line, e);
                     }
                 }
             }

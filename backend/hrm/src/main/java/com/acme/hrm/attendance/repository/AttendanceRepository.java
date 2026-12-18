@@ -21,6 +21,8 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
 
     List<Attendance> findByBranchIdOrderByPunchTimeDesc(Long branchId);
 
+    boolean existsByEmployeeIdAndPunchTimeAndReason(Long employeeId, LocalDateTime punchTime, String reason);
+
     List<Attendance> findByEmployeeIdAndPunchTimeBetween(
             Long employeeId,
             LocalDateTime start,
@@ -87,3 +89,4 @@ public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
             @Param("reason") String reason
     );
 }
+
